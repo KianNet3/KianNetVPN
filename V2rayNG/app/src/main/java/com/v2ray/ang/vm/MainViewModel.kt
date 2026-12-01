@@ -395,6 +395,9 @@ class MainViewModel(
             is MainAction.RemoveServer -> removeServerAndRefresh(action.guid)
             is MainAction.Search -> filterConfig(action.query)
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
+            MainAction.FetchKianNetServers -> {
+                toast("برای دریافت سرورها، ابتدا منبع مجاز را مشخص کنید")
+            }
             MainAction.ImportClipboard -> importClipboardAsync()
             is MainAction.ShareClipboard -> {
                 AngConfigManager.share2Clipboard(app, action.guid)
