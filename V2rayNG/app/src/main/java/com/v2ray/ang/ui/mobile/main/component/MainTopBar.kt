@@ -77,6 +77,7 @@ fun MainTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .background(KianNetBlack)
+            .padding(top = statusBarHeight + 8.dp)
     ) {
         Row(
             modifier = Modifier
