@@ -3,11 +3,33 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Orange KV symbol -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FF8A00"
-        android:strokeWidth="8"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M30,25 L30,83 M30,54 L63,27 M30,54 L63,81 M59,57 L69,73 L84,35 L96,35" />
+        android:strokeColor="#FF7900"
+        android:strokeWidth="6"
+        android:strokeLineCap="square"
+        android:strokeLineJoin="miter"
+        android:pathData="
+            M30,22 L49,62 L68,22
+            M49,62 L49,79
+            M49,62 L76,39
+            M49,62 L76,81" />
+
+    <!-- White KIANNET lettering -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="square"
+        android:strokeLineJoin="miter"
+        android:pathData="
+            M19,94 L19,85 M19,89 L25,85 M19,89 L25,94
+            M29,85 L29,94
+            M33,94 L33,85 L39,94 L39,85
+            M43,94 L43,85 L49,85 M43,89.5 L48,89.5 M43,94 L49,94
+            M53,94 L53,85 L59,94 L59,85
+            M63,94 L63,85 L69,85 M63,89.5 L68,89.5 M63,94 L69,94
+            M73,85 L81,85 M77,85 L77,94" />
 </vector>
