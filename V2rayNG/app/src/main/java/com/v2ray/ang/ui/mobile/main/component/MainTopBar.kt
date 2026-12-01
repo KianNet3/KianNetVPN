@@ -7,6 +7,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,9 +58,9 @@ fun MainTopBar(
             ) {
                 Icon(
                     imageVector = if (showSearch) {
-                        androidx.compose.material.icons.Icons.Default.ArrowBack
+                        Icons.AutoMirrored.Filled.ArrowBack
                     } else {
-                        androidx.compose.material.icons.Icons.Default.Menu
+                        Icons.Filled.Menu
                     },
                     contentDescription = if (showSearch) "بازگشت" else "منو",
                     tint = Color.White
