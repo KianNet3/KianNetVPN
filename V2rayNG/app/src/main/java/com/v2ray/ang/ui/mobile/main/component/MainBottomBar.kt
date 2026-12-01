@@ -46,26 +46,20 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.mobile.compose.colorFabActive
-import com.v2ray.ang.ui.mobile.compose.colorFabInactiveDark
-import com.v2ray.ang.ui.mobile.compose.colorFabInactiveLight
 import com.v2ray.ang.ui.mobile.main.MainAction
 import kotlinx.coroutines.launch
 
-private val KNOB_SIZE = 56.dp
+private val KNOB_SIZE = 58.dp
 private val BAR_MAX_WIDTH = 480.dp
 private const val TEXT_MAX_SP = 14f
 private const val TEXT_MIN_SP = 10f
 private const val TEXT_LINE_HEIGHT_FACTOR = 1.3f
 
-/**
- * Connection status bar: a rounded track with the status message and the round connect button.
- *
- * The button always sits on the physical right edge, in left-to-right and right-to-left languages
- * alike, and never moves, so the bar can be used with one hand. The message is start-aligned (left
- * in LTR, right in RTL, next to the button). Tapping the track tests the current server. On wide
- * screens the bar is capped at [BAR_MAX_WIDTH] and centered.
- */
+private val KianOrange = Color(0xFFFF8500)
+private val KianGreen = Color(0xFF35C98A)
+private val KianTrack = Color(0xFF151515)
+private val KianText = Color(0xFFE7E7E7)
+
 @Composable
 fun MainBottomBar(
     displayText: String,
@@ -79,13 +73,9 @@ fun MainBottomBar(
     val textLayoutDirection = LocalLayoutDirection.current
 
     LaunchedEffect(isRunning) {
-        if (!isRunning) {
-            rotationAnim.snapTo(0f)
-        }
+        if (!isRunning) rotationAnim.snapTo(0f)
     }
 
-    // The track is tall enough for two lines of text at the largest size (at the current font scale), so
-    // its height is the same whether the message takes one line or two, in every language.
     val twoLinesHeight = with(LocalDensity.current) {
         (TEXT_MAX_SP * TEXT_LINE_HEIGHT_FACTOR * 2).sp.toDp()
     }
@@ -94,44 +84,45 @@ fun MainBottomBar(
 
     Box(
         modifier = modifier
-            // On wide screens (tablets, landscape) the bar keeps a phone-like width and stays centered
-            // instead of stretching across the whole screen.
             .widthIn(max = BAR_MAX_WIDTH)
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)
     ) {
-        // Forced left-to-right so that the button stays on the physical right edge in every language;
-        // the message below gets the real layout direction back.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(trackHeight)
             ) {
-                // The clipped layer is separate from the button so its shadow is never cut off.
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .shadow(elevation = 3.dp, shape = CircleShape)
+                        .shadow(elevation = 5.dp, shape = CircleShape)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
+                        .background(KianTrack)
+                        .clickable {
+                            onAction(MainAction.TestCurrentServer)
+                        }
                 )
+
                 CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .fillMaxWidth()
-                            // Room for the button on the right; absolute so it does not flip with the language.
-                            .absolutePadding(left = 20.dp, right = KNOB_SIZE + knobInset + 8.dp),
+                            .absolutePadding(
+                                left = 20.dp,
+                                right = KNOB_SIZE + knobInset + 8.dp
+                            ),
                         contentAlignment = Alignment.CenterStart
                     ) {
-                        // At most two lines of a fixed line height, shrinking the font if needed, so a longer
-                        // message (for example a ping result in Persian) never makes the bar taller.
-                        var fontSizeSp by remember(displayText) { mutableFloatStateOf(TEXT_MAX_SP) }
+                        var fontSizeSp by remember(displayText) {
+                            mutableFloatStateOf(TEXT_MAX_SP)
+                        }
                         Text(
                             text = displayText,
+                            color = KianText,
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = fontSizeSp.sp,
                                 lineHeight = (fontSizeSp * TEXT_LINE_HEIGHT_FACTOR).sp,
@@ -145,13 +136,17 @@ fun MainBottomBar(
                             overflow = TextOverflow.Ellipsis,
                             onTextLayout = { layout ->
                                 if (layout.hasVisualOverflow && fontSizeSp > TEXT_MIN_SP) {
-                                    fontSizeSp = (fontSizeSp - 1f).coerceAtLeast(TEXT_MIN_SP)
+                                    fontSizeSp =
+                                        (fontSizeSp - 1f).coerceAtLeast(TEXT_MIN_SP)
                                 }
                             },
-                            modifier = Modifier.semantics { contentDescription = displayText }
+                            modifier = Modifier.semantics {
+                                contentDescription = displayText
+                            }
                         )
                     }
                 }
+
                 FloatingActionButton(
                     onClick = {
                         if (!isRunning) {
@@ -167,22 +162,27 @@ fun MainBottomBar(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .padding(end = knobInset)
-                        .size(KNOB_SIZE),
+                        .size(KNOB_SIZE)
+                        .shadow(7.dp, CircleShape),
                     shape = CircleShape,
-                    containerColor = if (isRunning) colorFabActive
-                    else if (isDarkTheme) colorFabInactiveDark
-                    else colorFabInactiveLight
+                    containerColor = if (isRunning) KianGreen else KianOrange,
+                    contentColor = Color.White
                 ) {
                     Icon(
-                        painter = if (isRunning) painterResource(R.drawable.ic_stop_24dp)
-                        else painterResource(R.drawable.ic_play_24dp),
+                        painter = if (isRunning) {
+                            painterResource(R.drawable.ic_stop_24dp)
+                        } else {
+                            painterResource(R.drawable.ic_play_24dp)
+                        },
                         contentDescription = stringResource(
                             if (isRunning) R.string.acc_stop else R.string.acc_start
                         ),
                         tint = Color.White,
                         modifier = Modifier
                             .size(24.dp)
-                            .graphicsLayer { rotationZ = rotationAnim.value }
+                            .graphicsLayer {
+                                rotationZ = rotationAnim.value
+                            }
                     )
                 }
             }
