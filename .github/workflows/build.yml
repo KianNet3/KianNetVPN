@@ -4,6 +4,7 @@ name: Build KianNetVPN
 on:
   push:
     branches:
+      - kian-version-14
       - kian-branding
   workflow_dispatch:
 
