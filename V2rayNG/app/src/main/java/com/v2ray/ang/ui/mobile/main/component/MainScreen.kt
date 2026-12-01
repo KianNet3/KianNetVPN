@@ -111,7 +111,7 @@ fun MainScreen(
     MainDialogs(
         showDelAllConfirm = showDelAllConfirm,
         onDismissDelAll = { showDelAllConfirm = false },
-        onConfirmDelAll = { showDelAllConfirm = false; onAction(MainAction.RemoveAllServers) },
+        onConfirmDelAll = { showDelAllConfirm = false; if (uiState.selectedGroupId.isNotEmpty()) onAction(MainAction.RemoveAllServers) },
         showDelDuplicateConfirm = showDelDuplicateConfirm,
         onDismissDelDuplicate = { showDelDuplicateConfirm = false },
         onConfirmDelDuplicate = { showDelDuplicateConfirm = false; onAction(MainAction.RemoveDuplicateServers) },
@@ -255,7 +255,7 @@ fun MainScreen(
                     onMoreMenuAction = { action ->
                         when (action) {
                             MainMoreMenuAction.RestartService -> onAction(MainAction.RestartService)
-                            MainMoreMenuAction.DeleteAll -> showDelAllConfirm = true
+                            MainMoreMenuAction.DeleteAll -> { if (uiState.selectedGroupId.isNotEmpty()) showDelAllConfirm = true }
                             MainMoreMenuAction.DeleteDuplicate -> showDelDuplicateConfirm = true
                             MainMoreMenuAction.DeleteInvalid -> showDelInvalidConfirm = true
                             MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)

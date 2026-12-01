@@ -1,7 +1,5 @@
 package com.v2ray.ang.ui.mobile.main.component
 
-import android.net.TrafficStats
-import android.os.Process
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -23,8 +21,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
+import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.ui.mobile.main.MainAction
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -34,24 +32,6 @@ private val KianBlack = Color(0xFF080808)
 private val KianPanel = Color(0xFF171717)
 private val KianText = Color(0xFFEDEDED)
 private val KianMuted = Color(0xFF999999)
-
-private data class TrafficSnapshot(
-    val downloadSpeed: Long = 0L,
-    val uploadSpeed: Long = 0L,
-    val downloaded: Long = 0L,
-    val uploaded: Long = 0L
-)
-
-private fun readTraffic(): Pair<Long, Long> {
-    val uid = Process.myUid()
-    val rx = TrafficStats.getUidRxBytes(uid)
-    val tx = TrafficStats.getUidTxBytes(uid)
-
-    return Pair(
-        if (rx < 0L) 0L else rx,
-        if (tx < 0L) 0L else tx
-    )
-}
 
 private fun formatBytes(bytes: Long): String {
     if (bytes < 1024L) return "$bytes B"
@@ -95,9 +75,7 @@ fun MainBottomBar(
     val scope = rememberCoroutineScope()
     val rotationAnim = remember { Animatable(0f) }
 
-    var traffic by remember {
-        mutableStateOf(TrafficSnapshot())
-    }
+    val traffic by NotificationManager.trafficStats.collectAsState()
 
     var showImportMenu by remember {
         mutableStateOf(false)
@@ -110,36 +88,6 @@ fun MainBottomBar(
     LaunchedEffect(isRunning) {
         if (!isRunning) {
             rotationAnim.snapTo(0f)
-            traffic = TrafficSnapshot()
-            return@LaunchedEffect
-        }
-
-        var previous = readTraffic()
-        var totalDownload = 0L
-        var totalUpload = 0L
-
-        while (true) {
-            delay(1000L)
-
-            val current = readTraffic()
-
-            val rxDelta =
-                (current.first - previous.first).coerceAtLeast(0L)
-
-            val txDelta =
-                (current.second - previous.second).coerceAtLeast(0L)
-
-            totalDownload += rxDelta
-            totalUpload += txDelta
-
-            traffic = TrafficSnapshot(
-                downloadSpeed = rxDelta,
-                uploadSpeed = txDelta,
-                downloaded = totalDownload,
-                uploaded = totalUpload
-            )
-
-            previous = current
         }
     }
 
@@ -170,7 +118,7 @@ fun MainBottomBar(
 
             Box(
                 modifier = Modifier
-                    .size(132.dp)
+                    .size(124.dp)
                     .shadow(
                         elevation = 13.dp,
                         shape = CircleShape,

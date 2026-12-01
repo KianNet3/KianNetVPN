@@ -29,6 +29,12 @@ internal enum class ImportMenuAction(@StringRes val labelRes: Int, val action: M
     Masque(R.string.menu_item_import_config_manually_masque, MainAction.ImportManually(EConfigType.MASQUE.value))
 }
 
+private val mobileImportMenuActions = listOf(
+    ImportMenuAction.QRCode,
+    ImportMenuAction.Clipboard,
+    ImportMenuAction.Vless
+)
+
 enum class MainMoreMenuAction(@StringRes val labelRes: Int) {
     RestartService(R.string.title_service_restart),
     DeleteAll(R.string.title_del_all_config),
@@ -42,6 +48,13 @@ enum class MainMoreMenuAction(@StringRes val labelRes: Int) {
     UpdateSubscriptions(R.string.title_sub_update)
 }
 
+private val mobileMoreMenuActions = listOf(
+    MainMoreMenuAction.TestAll,
+    MainMoreMenuAction.SortByTestResults,
+    MainMoreMenuAction.DeleteAll,
+    MainMoreMenuAction.UpdateSubscriptions
+)
+
 internal enum class ServerMenuAction(
     @StringRes val labelRes: Int,
     val isShareAction: Boolean,
@@ -51,26 +64,27 @@ internal enum class ServerMenuAction(
     ShareClipboard(R.string.share_method_clipboard, isShareAction = true, supportsComplexProfiles = false),
     ShareFullContent(R.string.share_method_full_content, isShareAction = true, supportsComplexProfiles = true),
     Edit(R.string.action_edit, isShareAction = false, supportsComplexProfiles = true),
-    Delete(R.string.action_delete, isShareAction = false, supportsComplexProfiles = true),
+    Delete(R.string.action_delete, isShareAction = false, supportsComplexProfiles = true)
 }
 
 internal fun serverMenuActions(
     isComplexProfile: Boolean,
     includeManagementActions: Boolean,
 ): List<ServerMenuAction> = ServerMenuAction.entries.filter { action ->
-    (includeManagementActions || action.isShareAction) && (!isComplexProfile || action.supportsComplexProfiles)
+    (includeManagementActions || action.isShareAction) &&
+        (!isComplexProfile || action.supportsComplexProfiles)
 }
 
 @Composable
 fun ImportMenuContent(onAction: (MainAction) -> Unit) = AppDropdownMenuItems(
-    items = ImportMenuAction.entries,
+    items = mobileImportMenuActions,
     labelRes = { it.labelRes },
     onSelected = { onAction(it.action) }
 )
 
 @Composable
 fun MoreMenuContent(onSelected: (MainMoreMenuAction) -> Unit) = AppDropdownMenuItems(
-    items = MainMoreMenuAction.entries,
+    items = mobileMoreMenuActions,
     labelRes = { it.labelRes },
     onSelected = onSelected
 )
@@ -88,6 +102,7 @@ fun ShareMethodDialog(
         isComplexProfile = profile.configType.isComplexType(),
         includeManagementActions = more,
     )
+
     SelectListDialog(
         options = menuActions,
         optionText = { stringResource(it.labelRes) },
@@ -99,7 +114,12 @@ fun ShareMethodDialog(
     )
 }
 
-internal fun ServerMenuAction.dispatch(guid: String, profile: ProfileItem, onAction: (MainAction) -> Unit, onRemove: (String, String) -> Unit) {
+internal fun ServerMenuAction.dispatch(
+    guid: String,
+    profile: ProfileItem,
+    onAction: (MainAction) -> Unit,
+    onRemove: (String, String) -> Unit
+) {
     when (this) {
         ServerMenuAction.ShareQRCode -> onAction(MainAction.ShareQRCode(guid))
         ServerMenuAction.ShareClipboard -> onAction(MainAction.ShareClipboard(guid))
