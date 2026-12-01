@@ -1,64 +1,33 @@
 package com.v2ray.ang.ui.mobile.main.component
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.absolutePadding
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.main.MainAction
-import kotlinx.coroutines.launch
-
-private val KNOB_SIZE = 58.dp
-private val BAR_MAX_WIDTH = 480.dp
-private const val TEXT_MAX_SP = 14f
-private const val TEXT_MIN_SP = 10f
-private const val TEXT_LINE_HEIGHT_FACTOR = 1.3f
 
 private val KianOrange = Color(0xFFFF8500)
 private val KianGreen = Color(0xFF35C98A)
-private val KianTrack = Color(0xFF151515)
-private val KianText = Color(0xFFE7E7E7)
+private val KianBlack = Color(0xFF080808)
+private val KianPanel = Color(0xFF151515)
+private val KianMuted = Color(0xFFB8B8B8)
 
 @Composable
 fun MainBottomBar(
@@ -66,126 +35,200 @@ fun MainBottomBar(
     isRunning: Boolean,
     isDarkTheme: Boolean,
     onAction: (MainAction) -> Unit,
+    onSearchClick: () -> Unit,
+    onAddClick: () -> Unit,
+    onMoreClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val scope = rememberCoroutineScope()
-    val rotationAnim = remember { Animatable(0f) }
-    val textLayoutDirection = LocalLayoutDirection.current
+    val context = LocalContext.current
+    val connectionColor = if (isRunning) KianGreen else KianOrange
 
-    LaunchedEffect(isRunning) {
-        if (!isRunning) rotationAnim.snapTo(0f)
-    }
-
-    val twoLinesHeight = with(LocalDensity.current) {
-        (TEXT_MAX_SP * TEXT_LINE_HEIGHT_FACTOR * 2).sp.toDp()
-    }
-    val trackHeight = maxOf(KNOB_SIZE + 4.dp, twoLinesHeight + 20.dp)
-    val knobInset = (trackHeight - KNOB_SIZE) / 2
-
-    Box(
+    Column(
         modifier = modifier
-            .widthIn(max = BAR_MAX_WIDTH)
             .fillMaxWidth()
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)
+            .background(
+                if (isDarkTheme) KianBlack
+                else MaterialTheme.colorScheme.background
+            )
+            .navigationBarsPadding()
+            .padding(horizontal = 18.dp)
+            .padding(top = 8.dp, bottom = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(trackHeight)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .shadow(elevation = 5.dp, shape = CircleShape)
-                        .clip(CircleShape)
-                        .background(KianTrack)
-                        .clickable {
-                            onAction(MainAction.TestCurrentServer)
-                        }
+        Box(
+            modifier = Modifier
+                .size(158.dp)
+                .shadow(
+                    elevation = 12.dp,
+                    shape = CircleShape,
+                    ambientColor = connectionColor.copy(alpha = 0.20f),
+                    spotColor = connectionColor.copy(alpha = 0.30f)
                 )
+                .border(
+                    width = 10.dp,
+                    color = connectionColor,
+                    shape = CircleShape
+                )
+                .background(KianBlack, CircleShape)
+                .clickable {
+                    onAction(MainAction.ToggleService)
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(
+                    android.R.drawable.ic_lock_power_off
+                ),
+                contentDescription = if (isRunning) "قطع اتصال" else "اتصال",
+                tint = connectionColor,
+                modifier = Modifier.size(58.dp)
+            )
+        }
 
-                CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterStart)
-                            .fillMaxWidth()
-                            .absolutePadding(
-                                left = 20.dp,
-                                right = KNOB_SIZE + knobInset + 8.dp
-                            ),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        var fontSizeSp by remember(displayText) {
-                            mutableFloatStateOf(TEXT_MAX_SP)
-                        }
-                        Text(
-                            text = displayText,
-                            color = KianText,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = fontSizeSp.sp,
-                                lineHeight = (fontSizeSp * TEXT_LINE_HEIGHT_FACTOR).sp,
-                                lineHeightStyle = LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.None
-                                )
-                            ),
-                            textAlign = TextAlign.Start,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            onTextLayout = { layout ->
-                                if (layout.hasVisualOverflow && fontSizeSp > TEXT_MIN_SP) {
-                                    fontSizeSp =
-                                        (fontSizeSp - 1f).coerceAtLeast(TEXT_MIN_SP)
-                                }
-                            },
-                            modifier = Modifier.semantics {
-                                contentDescription = displayText
-                            }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = if (isRunning) "متصل به شبکه" else "برای اتصال لمس کنید",
+            color = connectionColor,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            text = displayText,
+            color = KianMuted,
+            fontSize = 11.sp,
+            maxLines = 2
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        KianNetTrafficMonitor(
+            isRunning = isRunning,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(KianPanel)
+                .clickable {
+                    try {
+                        context.startActivity(
+                            Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://t.me/kian_Net1")
+                            )
                         )
+                    } catch (_: Exception) {
                     }
                 }
-
-                FloatingActionButton(
-                    onClick = {
-                        if (!isRunning) {
-                            scope.launch {
-                                rotationAnim.animateTo(
-                                    targetValue = 720f,
-                                    animationSpec = tween(durationMillis = 3000)
-                                )
-                            }
-                        }
-                        onAction(MainAction.ToggleService)
-                    },
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .padding(end = knobInset)
-                        .size(KNOB_SIZE)
-                        .shadow(7.dp, CircleShape),
-                    shape = CircleShape,
-                    containerColor = if (isRunning) KianGreen else KianOrange,
-                    contentColor = Color.White
-                ) {
-                    Icon(
-                        painter = if (isRunning) {
-                            painterResource(R.drawable.ic_stop_24dp)
-                        } else {
-                            painterResource(R.drawable.ic_play_24dp)
-                        },
-                        contentDescription = stringResource(
-                            if (isRunning) R.string.acc_stop else R.string.acc_start
-                        ),
-                        tint = Color.White,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .graphicsLayer {
-                                rotationZ = rotationAnim.value
-                            }
-                    )
-                }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(KianOrange),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "K",
+                    color = KianBlack,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Black
+                )
             }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = "کانال رسمی KianNet",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = "کانفیگ رایگان، اخبار و اطلاعیه‌ها",
+                    color = KianMuted,
+                    fontSize = 11.sp
+                )
+            }
+
+            Text(
+                text = "مشاهده کانال",
+                color = KianOrange,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(KianPanel)
+                .padding(vertical = 5.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            BottomToolButton(
+                icon = R.drawable.ic_search_24dp,
+                title = "جست‌وجو",
+                onClick = onSearchClick
+            )
+
+            BottomToolButton(
+                icon = R.drawable.ic_add_24dp,
+                title = "افزودن",
+                onClick = onAddClick
+            )
+
+            BottomToolButton(
+                icon = R.drawable.ic_more_vert_24dp,
+                title = "بیشتر",
+                onClick = onMoreClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun BottomToolButton(
+    icon: Int,
+    title: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = title,
+            tint = KianOrange,
+            modifier = Modifier.size(23.dp)
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = title,
+            color = Color.White,
+            fontSize = 10.sp
+        )
     }
 }
