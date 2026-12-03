@@ -65,6 +65,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.PatternSyntaxException
 
@@ -395,9 +396,7 @@ class MainViewModel(
             is MainAction.RemoveServer -> removeServerAndRefresh(action.guid)
             is MainAction.Search -> filterConfig(action.query)
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
-            MainAction.FetchKianNetServers -> {
-                toast("برای دریافت سرورها، ابتدا منبع مجاز را مشخص کنید")
-            }
+            MainAction.FetchKianNetServers -> fetchKianNetServers()
             MainAction.ImportClipboard -> importClipboardAsync()
             is MainAction.ShareClipboard -> {
                 AngConfigManager.share2Clipboard(app, action.guid)
@@ -668,6 +667,55 @@ class MainViewModel(
     }
 
 
+
+    private fun fetchKianNetServers() {
+        launchLoading {
+            try {
+                val result = withContext(ioDispatcher) {
+                    val sourceUrl = URL("https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt")
+                    val connection = sourceUrl.openConnection().apply {
+                        connectTimeout = 15000
+                        readTimeout = 25000
+                        setRequestProperty("User-Agent", "KianNet-Android")
+                    }
+                    val configText = connection.getInputStream()
+                        .bufferedReader(Charsets.UTF_8)
+                        .use { it.readText() }
+
+                    if (configText.isBlank()) {
+                        throw IllegalStateException("GitHub config list is empty")
+                    }
+
+                    val targetGroupId = uiState.value.selectedGroupId
+                    val previousGuids = MmkvManager.decodeServerList(targetGroupId).toSet()
+                    val importResult = importBatchConfigFromText(
+                        configText,
+                        targetGroupId,
+                        true
+                    )
+                    val importedFreeGuids = MmkvManager.decodeServerList(targetGroupId)
+                        .filterNot { it in previousGuids }
+                    MmkvManager.markKianNetFreeServers(importedFreeGuids)
+                    importResult
+                }
+
+                val (count, countSub) = result
+                when {
+                    count > 0 -> {
+                        toast(getString(R.string.title_import_config_count, count))
+                        setupGroupTab(forceRefresh = true)
+                    }
+                    countSub > 0 -> setupGroupTab(forceRefresh = true)
+                    else -> toastError(R.string.toast_failure)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to fetch KianNet GitHub configs", e)
+                toastError(R.string.toast_failure)
+            }
+        }
+    }
 
     private fun updateSubscriptions(subId: String = uiState.value.selectedGroupId) {
         SubscriptionUpdateViewModel(app).updateSubscriptions(

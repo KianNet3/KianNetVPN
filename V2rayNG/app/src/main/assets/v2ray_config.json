@@ -1,5 +1,4 @@
 {
-  "stats": {},
   "log": {
     "loglevel": "warning"
   },
@@ -11,10 +10,6 @@
         "uplinkOnly": 1,
         "downlinkOnly": 1
       }
-    },
-    "system": {
-      "statsOutboundUplink": true,
-      "statsOutboundDownlink": true
     }
   },
   "inbounds": [

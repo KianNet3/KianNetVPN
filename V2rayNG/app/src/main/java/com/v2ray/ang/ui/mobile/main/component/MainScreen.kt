@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ModalNavigationDrawer
@@ -284,9 +287,25 @@ fun MainScreen(
                             )
                         }
 
+                        KianNetFolders(
+                            dedicatedCount = 0,
+                            kianNetContent = {
+                                Text(
+                                    text = "دریافت کانفیگ‌های رایگان از GitHub",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
+                                Button(
+                                    onClick = { onAction(MainAction.FetchKianNetServers) },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                                ) {
+                                    Text("دریافت و افزودن کانفیگ‌ها")
+                                }
+                            }
+                        )
+
                         HorizontalPager(
                             state = pagerState,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier.weight(1f),
                             userScrollEnabled = true,
                             beyondViewportPageCount = 1,
                             key = { page ->

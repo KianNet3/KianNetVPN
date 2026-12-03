@@ -217,11 +217,7 @@
         <item>允许</item>
         <item>跳过</item>
     </string-array>
-
-    <string name="title_pref_speed_enabled">启用速度显示</string>
-    <string name="summary_pref_speed_enabled">在通知中显示当前速度。\n图标指示代理流量或直连流量哪一方占主导。</string>
-
-    <string name="title_pref_sniffing_enabled">启用流量探测 (Sniffing)</string>
+<string name="title_pref_sniffing_enabled">启用流量探测 (Sniffing)</string>
     <string name="summary_pref_sniffing_enabled">从流量中探测目标域名（默认启用）。</string>
     <string name="title_pref_route_only_enabled">启用 routeOnly</string>
     <string name="summary_pref_route_only_enabled">将嗅探得到的域名仅用于路由，代理目标地址仍为 IP</string>

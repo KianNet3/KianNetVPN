@@ -101,13 +101,6 @@ fun MainBottomBar(
             maxLines = 2
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        KianNetTrafficMonitor(
-            isRunning = isRunning,
-            modifier = Modifier.fillMaxWidth()
-        )
-
         Spacer(modifier = Modifier.height(12.dp))
 
         Row(

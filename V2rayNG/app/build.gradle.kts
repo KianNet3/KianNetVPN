@@ -6,6 +6,7 @@ plugins {
 }
 
 android {
+    buildToolsVersion = "37.0.0"
     namespace = "com.v2ray.ang"
     compileSdk {
         version = release(37) {

@@ -217,11 +217,7 @@
         <item>icazə ver</item>
         <item>ötür</item>
     </string-array>
-
-    <string name="title_pref_speed_enabled">Sürət göstəricisini aktivləşdir</string>
-    <string name="summary_pref_speed_enabled">Cari sürəti bildiriş panelində göstərin.\nİkona proksi və ya birbaşa trafikin üstünlük təşkil etdiyini bildirir.</string>
-
-    <string name="title_pref_sniffing_enabled">Dinləməni aktivləşdir</string>
+<string name="title_pref_sniffing_enabled">Dinləməni aktivləşdir</string>
     <string name="summary_pref_sniffing_enabled">Trafikdən hədəf domenləri təyin edin (standart olaraq aktivdir).</string>
     <string name="title_pref_route_only_enabled">routeOnly aktivləşdir</string>
     <string name="summary_pref_route_only_enabled">Təyin edilmiş domen adını yalnız marşrutlaşdırma üçün istifadə edin və hədəf ünvanını IP ünvanı olaraq saxlayın.</string>

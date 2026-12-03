@@ -975,6 +975,18 @@ object MmkvManager {
      *
      * @param startOnBoot Whether to start on boot.
      */
+    fun markKianNetFreeServers(guids: Collection<String>) {
+        if (guids.isEmpty()) return
+        val key = "KIANET_FREE_SERVER_GUIDS"
+        val saved = decodeSettingsStringSet(key) ?: mutableSetOf()
+        saved.addAll(guids)
+        encodeSettings(key, saved)
+    }
+
+    fun isKianNetFreeServer(guid: String): Boolean {
+        return decodeSettingsStringSet("KIANET_FREE_SERVER_GUIDS")?.contains(guid) == true
+    }
+
     fun encodeStartOnBoot(startOnBoot: Boolean) {
         encodeSettings(PREF_IS_BOOTED, startOnBoot)
     }

@@ -17,7 +17,6 @@ const val DIVISOR = 1024.0
  *
  * @return The speed string.
  */
-fun Long.toSpeedString(): String = this.toTrafficString() + "/s"
 
 /**
  * Converts a Long value to a traffic string.
