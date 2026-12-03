@@ -115,7 +115,7 @@ fun MainBottomBar(
                         .matchParentSize()
                         .shadow(elevation = 3.dp, shape = CircleShape)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .background(if (isRunning) Color(0xFF009966) else Color(0xFFF97910))
                         .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
                 )
                 CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {
@@ -132,6 +132,7 @@ fun MainBottomBar(
                         var fontSizeSp by remember(displayText) { mutableFloatStateOf(TEXT_MAX_SP) }
                         Text(
                             text = displayText,
+                            color = Color.White,
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = fontSizeSp.sp,
                                 lineHeight = (fontSizeSp * TEXT_LINE_HEIGHT_FACTOR).sp,
@@ -169,9 +170,7 @@ fun MainBottomBar(
                         .padding(end = knobInset)
                         .size(KNOB_SIZE),
                     shape = CircleShape,
-                    containerColor = if (isRunning) colorFabActive
-                    else if (isDarkTheme) colorFabInactiveDark
-                    else colorFabInactiveLight
+                    containerColor = Color.White
                 ) {
                     Icon(
                         painter = if (isRunning) painterResource(R.drawable.ic_stop_24dp)
@@ -179,7 +178,7 @@ fun MainBottomBar(
                         contentDescription = stringResource(
                             if (isRunning) R.string.acc_stop else R.string.acc_start
                         ),
-                        tint = Color.White,
+                        tint = if (isRunning) Color(0xFF009966) else Color(0xFFF97910),
                         modifier = Modifier
                             .size(24.dp)
                             .graphicsLayer { rotationZ = rotationAnim.value }
