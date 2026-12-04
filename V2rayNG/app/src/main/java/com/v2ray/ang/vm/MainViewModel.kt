@@ -523,7 +523,12 @@ class MainViewModel(
         return servers.map { server ->
             buildServerRowUiModel(
                 server = server,
-                subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty()
+                subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty(),
+                displayRemarks = if (MmkvManager.isKianNetFreeServer(server.guid)) {
+                    "KianNet"
+                } else {
+                    server.profile.remarks
+                }
             )
         }
     }

@@ -1,0 +1,38 @@
+name: Build KianNet APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - kian-sync-2.4.3
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleFdroidDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KianNet-VPN-2.4.3
+          path: app/build/outputs/apk/fdroid/debug/*.apk
+          if-no-files-found: error
