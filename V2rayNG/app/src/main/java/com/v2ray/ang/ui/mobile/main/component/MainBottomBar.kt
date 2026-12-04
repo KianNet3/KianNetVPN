@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.mobile.main.component
 
 import android.content.Intent
 import android.net.Uri
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,8 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,16 +29,17 @@ private val KianGreen = Color(0xFF35C98A)
 private val KianBlack = Color(0xFF080808)
 private val KianPanel = Color(0xFF151515)
 private val KianMuted = Color(0xFFB8B8B8)
+private val KianNetOrange = Color(0xFFFF8500)
+private val KianNetBlack = Color(0xFF080808)
+private val KianNetMuted = Color(0xFFB8B8B8)
 
 @Composable
 fun MainBottomBar(
     displayText: String,
     isRunning: Boolean,
+    freeQuotaRemainingMs: Long?,
     isDarkTheme: Boolean,
     onAction: (MainAction) -> Unit,
-    onSearchClick: () -> Unit,
-    onAddClick: () -> Unit,
-    onMoreClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -55,144 +57,123 @@ fun MainBottomBar(
             .padding(top = 8.dp, bottom = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(158.dp)
-                .shadow(
-                    elevation = 12.dp,
-                    shape = CircleShape,
-                    ambientColor = connectionColor.copy(alpha = 0.20f),
-                    spotColor = connectionColor.copy(alpha = 0.30f)
-                )
-                .border(
-                    width = 10.dp,
-                    color = connectionColor,
-                    shape = CircleShape
-                )
-                .background(KianBlack, CircleShape)
-                .clickable {
-                    onAction(MainAction.ToggleService)
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(
-                    android.R.drawable.ic_lock_power_off
-                ),
-                contentDescription = if (isRunning) "قطع اتصال" else "اتصال",
-                tint = connectionColor,
-                modifier = Modifier.size(58.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = if (isRunning) "متصل به شبکه" else "برای اتصال لمس کنید",
-            color = connectionColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            text = displayText,
-            color = KianMuted,
-            fontSize = 11.sp,
-            maxLines = 2
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(KianPanel)
+                .background(Color(0xFF151515))
                 .clickable {
                     try {
                         context.startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://t.me/kian_Net1")
-                            )
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/kian_Net1"))
                         )
-                    } catch (_: Exception) {
-                    }
+                    } catch (_: Exception) {}
                 }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(KianOrange),
+                    .background(KianNetOrange),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "K",
-                    color = KianBlack,
+                    color = KianNetBlack,
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Black
                 )
             }
-
             Spacer(modifier = Modifier.width(12.dp))
-
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "کانال رسمی KianNet",
                     color = Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold
                 )
-
                 Text(
                     text = "کانفیگ رایگان، اخبار و اطلاعیه‌ها",
-                    color = KianMuted,
+                    color = KianNetMuted,
                     fontSize = 11.sp
                 )
             }
-
             Text(
                 text = "مشاهده کانال",
-                color = KianOrange,
+                color = KianNetOrange,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(KianPanel)
-                .padding(vertical = 5.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            BottomToolButton(
-                icon = R.drawable.ic_search_24dp,
-                title = "جست‌وجو",
-                onClick = onSearchClick
-            )
+            Box(
+                modifier = Modifier
+                    .width(61.dp)
+                    .height(88.dp)
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = RoundedCornerShape(14.dp),
+                        ambientColor = connectionColor.copy(alpha = 0.20f),
+                        spotColor = connectionColor.copy(alpha = 0.30f)
+                    )
+                    .border(
+                        width = 4.dp,
+                        color = connectionColor,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    .background(KianBlack, RoundedCornerShape(14.dp))
+                    .clickable {
+                        onAction(MainAction.ToggleService)
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(android.R.drawable.ic_lock_power_off),
+                    contentDescription = if (isRunning) "قطع اتصال" else "اتصال",
+                    tint = connectionColor,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
 
-            BottomToolButton(
-                icon = R.drawable.ic_add_24dp,
-                title = "افزودن",
-                onClick = onAddClick
-            )
+            Spacer(modifier = Modifier.width(14.dp))
 
-            BottomToolButton(
-                icon = R.drawable.ic_more_vert_24dp,
-                title = "بیشتر",
-                onClick = onMoreClick
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    text = if (isRunning) "متصل به شبکه" else "برای اتصال لمس کنید",
+                    color = connectionColor,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = displayText,
+                    color = KianMuted,
+                    fontSize = 11.sp,
+                    maxLines = 2
+                )
+                val remainingMs = freeQuotaRemainingMs
+                if (remainingMs != null) {
+                    val totalSeconds = remainingMs.coerceAtLeast(0L) / 1000L
+                    Text(
+                        text = "سهمیه رایگان: %02d:%02d".format(totalSeconds / 60L, totalSeconds % 60L),
+                        color = KianGreen,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
+
+
     }
 }
 

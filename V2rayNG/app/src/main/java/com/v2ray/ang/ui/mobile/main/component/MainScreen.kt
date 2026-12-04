@@ -36,12 +36,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.handler.KianNetFreeQuotaManager
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -57,6 +60,19 @@ fun MainScreen(
     val isRunning = uiState.isRunning
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
+    var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(isRunning, selectedGuid) {
+        val guid = selectedGuid
+        if (!isRunning || guid.isNullOrBlank() || !MmkvManager.isKianNetFreeServer(guid)) {
+            freeQuotaRemainingMs = null
+            return@LaunchedEffect
+        }
+        while (true) {
+            freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
+            delay(1000L)
+        }
+    }
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
@@ -239,6 +255,32 @@ fun MainScreen(
                         scope.launch {
                             drawerState.open()
                         }
+                    },
+                    onSearchClick = { showSearch = true },
+                    onAddClick = {
+                        showImportMenu = true
+                        showMoreMenu = false
+                    },
+                    onMoreClick = {
+                        showMoreMenu = true
+                        showImportMenu = false
+                    },
+                    folderContent = {
+            KianNetFolders(
+                            dedicatedCount = 0,
+                            kianNetContent = {
+                                Text(
+                                    text = "دریافت کانفیگ‌های رایگان از GitHub",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
+                                Button(
+                                    onClick = { onAction(MainAction.FetchKianNetServers) },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                                ) {
+                                    Text("دریافت و افزودن کانفیگ‌ها")
+                                }
+                            }
+                        )
                     }
                 )
             },
@@ -287,21 +329,7 @@ fun MainScreen(
                             )
                         }
 
-                        KianNetFolders(
-                            dedicatedCount = 0,
-                            kianNetContent = {
-                                Text(
-                                    text = "دریافت کانفیگ‌های رایگان از GitHub",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                                )
-                                Button(
-                                    onClick = { onAction(MainAction.FetchKianNetServers) },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                                ) {
-                                    Text("دریافت و افزودن کانفیگ‌ها")
-                                }
-                            }
-                        )
+
 
                         HorizontalPager(
                             state = pagerState,
@@ -361,19 +389,9 @@ fun MainScreen(
                 MainBottomBar(
                     displayText = displayText,
                     isRunning = isRunning,
+                    freeQuotaRemainingMs = freeQuotaRemainingMs,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction,
-                    onSearchClick = {
-                        showSearch = true
-                    },
-                    onAddClick = {
-                        showImportMenu = true
-                        showMoreMenu = false
-                    },
-                    onMoreClick = {
-                        showMoreMenu = true
-                        showImportMenu = false
-                    },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .onSizeChanged {

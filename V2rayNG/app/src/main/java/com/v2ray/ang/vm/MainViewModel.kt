@@ -525,7 +525,7 @@ class MainViewModel(
                 server = server,
                 subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty(),
                 displayRemarks = if (MmkvManager.isKianNetFreeServer(server.guid)) {
-                    "KianNet"
+                    server.profile.remarks.replace(Regex("@[A-Za-z0-9_.-]+"), "KianNet")
                 } else {
                     server.profile.remarks
                 }

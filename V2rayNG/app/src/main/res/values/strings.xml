@@ -17,6 +17,19 @@
     <string name="notification_channel_service">KianNet VPN service</string>
     <string name="notification_channel_subscription_updates">Subscription updates</string>
     <string name="notification_channel_connection_checks">Connection checks</string>
+    <string name="kianet_free_quota_channel">KianNet free quota</string>
+    <string name="kianet_free_quota_title">Free connection quota</string>
+    <string name="kianet_free_quota_first_message">⏳ Your free connection time has ended.
+
+You have 30 minutes remaining today. Reconnect to a free config to use the remaining time.
+
+🎁 To get free and exclusive KianNet configs, while your VPN is on, tap “View channel” and open the official channel.</string>
+    <string name="kianet_free_quota_finished_message">⏳ Your free connection time has ended.
+
+Your daily free quota (70 minutes) has been used. A new quota will be available at 00:00.
+
+🎁 To get free and exclusive KianNet configs, while your VPN is on, tap “View channel” and open the official channel.</string>
+    <string name="kianet_free_quota_channel_button">View channel</string>
     <string name="notification_action_stop_v2ray">Stop</string>
     <string name="toast_permission_denied">Permission denied</string>
     <string name="toast_permission_denied_notification">Notification permission denied</string>

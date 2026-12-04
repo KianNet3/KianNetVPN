@@ -1,6 +1,11 @@
 package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import android.net.Uri
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,11 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.v2ray.ang.R
 
 private val KianNetOrange = Color(0xFFFF8500)
 private val KianNetBlack = Color(0xFF080808)
@@ -32,8 +39,14 @@ fun MainTopBar(
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onSearchClose: () -> Unit,
-    onMenuClick: () -> Unit
+    onMenuClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onAddClick: () -> Unit,
+    onMoreClick: () -> Unit,
+    folderContent: @Composable ColumnScope.() -> Unit = {}
 ) {
+    val context = LocalContext.current
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -137,9 +150,22 @@ fun MainTopBar(
                             letterSpacing = 2.sp
                         )
                     }
+                    Spacer(modifier = Modifier.weight(1f))
+                    IconButton(onClick = onSearchClick, modifier = Modifier.size(36.dp)) {
+                        Icon(painter = painterResource(R.drawable.ic_search_24dp), contentDescription = "جست‌وجو", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                    }
+                    IconButton(onClick = onAddClick, modifier = Modifier.size(36.dp)) {
+                        Icon(painter = painterResource(R.drawable.ic_add_24dp), contentDescription = "افزودن", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                    }
+                    IconButton(onClick = onMoreClick, modifier = Modifier.size(36.dp)) {
+                        Icon(painter = painterResource(R.drawable.ic_more_vert_24dp), contentDescription = "بیشتر", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                    }
                 }
             }
         }
+
+
+        folderContent()
 
         AnimatedVisibility(visible = isLoading) {
             LinearProgressIndicator(

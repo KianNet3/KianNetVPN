@@ -17,6 +17,19 @@
     <string name="notification_channel_service">سرویس KianNet VPN</string>
     <string name="notification_channel_subscription_updates">به‌روزرسانی اشتراک‌ها</string>
     <string name="notification_channel_connection_checks">بررسی اتصال</string>
+    <string name="kianet_free_quota_channel">سهمیه رایگان KianNet</string>
+    <string name="kianet_free_quota_title">سهمیه اتصال رایگان</string>
+    <string name="kianet_free_quota_first_message">⏳ زمان اتصال رایگان شما به پایان رسید.
+
+۳۰ دقیقه از سهمیهٔ امروزتان باقی مانده است. برای استفاده از زمان باقی‌مانده، دوباره به کانفیگ رایگان متصل شوید.
+
+🎁 برای دریافت کانفیگ‌های رایگان و اختصاصی KianNet، درحالی‌که فیلترشکن روشن است، روی دکمهٔ «مشاهده کانال» بزنید و وارد کانال رسمی شوید.</string>
+    <string name="kianet_free_quota_finished_message">⏳ زمان اتصال رایگان شما به پایان رسید.
+
+سهمیهٔ رایگان امروز شما (۷۰ دقیقه) به پایان رسیده است. سهمیهٔ جدید ساعت ۰۰:۰۰ فعال می‌شود.
+
+🎁 برای دریافت کانفیگ‌های رایگان و اختصاصی KianNet، درحالی‌که فیلترشکن روشن است، روی دکمهٔ «مشاهده کانال» بزنید و وارد کانال رسمی شوید.</string>
+    <string name="kianet_free_quota_channel_button">مشاهده کانال</string>
     <string name="notification_action_stop_v2ray">توقف</string>
     <string name="toast_permission_denied">امکان دریافت مجوز وجود ندارد</string>
     <string name="toast_permission_denied_notification">امکان دریافت مجوز ارسال اعلان وجود ندارد</string>

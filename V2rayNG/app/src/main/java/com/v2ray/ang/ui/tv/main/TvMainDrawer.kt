@@ -164,7 +164,7 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         val isDarkTheme = LocalDarkTheme.current
                         Image(
-                            painter = painterResource(R.mipmap.ic_launcher_foreground),
+                            painter = painterResource(R.drawable.kian_launcher_foreground),
                             contentDescription = null,
                             modifier = Modifier.size(36.dp),
                             colorFilter = if (isDarkTheme) ColorFilter.tint(Color.White, BlendMode.SrcIn) else null

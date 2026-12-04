@@ -1,5 +1,14 @@
 package com.v2ray.ang.ui.mobile.main
 
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
@@ -48,6 +57,12 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 
 open class MainActivity : HelperBaseComponentActivity() {
+
+    private val policyClient = OkHttpClient.Builder()
+        .callTimeout(8, TimeUnit.SECONDS)
+        .build()
+
+
 
     protected val mainViewModel: MainViewModel by viewModels {
         MainViewModel.Factory(application)
@@ -164,6 +179,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun requestServiceStart() {
+
         if (!SettingsManager.isVpnMode()) {
             startV2Ray()
             return
@@ -179,14 +195,61 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun startV2Ray() {
+        val request = Request.Builder()
+            .url("https://raw.githubusercontent.com/kianshirvani88-create/KianNet-Control-API/main/policy.json")
+            .build()
+
+        policyClient.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                runOnUiThread {
+                    toast("سرور کنترل در دسترس نیست؛ اتصال ادامه می‌یابد")
+                    startV2RayNow()
+                }
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val policy = try {
+                    response.use {
+                        if (it.isSuccessful) JSONObject(it.body?.string() ?: "")
+                        else null
+                    }
+                } catch (_: Exception) {
+                    null
+                }
+
+                runOnUiThread {
+                    if (policy == null) {
+                        toast("دریافت تنظیمات ناموفق بود؛ اتصال ادامه می‌یابد")
+                        startV2RayNow()
+                        return@runOnUiThread
+                    }
+
+                    val message = policy.optString(
+                        "message",
+                        "این سرویس موقتاً در دسترس نیست"
+                    )
+
+                    when {
+                        policy.optBoolean("blocked", false) -> toast(message)
+                        policy.optBoolean("maintenance", false) -> toast(message)
+                        !policy.optBoolean("enabled", true) -> toast(message)
+                        else -> startV2RayNow()
+                    }
+                }
+            }
+        })
+    }
+
+    private fun startV2RayNow() {
         if (mainViewModel.uiState.value.selectedGuid.isNullOrEmpty()) {
             toast(R.string.title_file_chooser)
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
-        ) {
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
             checkAndRequestPermission(PermissionType.ACCESS_LOCAL_NETWORK) {}
         }
+
         LauncherManager.startService(this)
     }
 
