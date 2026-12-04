@@ -103,12 +103,13 @@ internal data class ServerGroupUiState(
 internal fun buildServerRowUiModel(
     server: ServersCache,
     subscriptionRemarks: String,
+    displayRemarks: String = server.profile.remarks,
 ): ServerRowUiModel {
     val profile = server.profile
     return ServerRowUiModel(
         guid = server.guid,
         profile = profile,
-        remarks = profile.remarks,
+        remarks = displayRemarks,
         statistics = profile.description.nullIfBlank()
             ?: AngConfigManager.generateDescription(profile),
         typeDescription = serverProtocolDescription(profile),
