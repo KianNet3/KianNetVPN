@@ -22,10 +22,10 @@ jobs:
       - uses: android-actions/setup-android@v3
 
       - name: Install Android SDK
-        run: |
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Build APK
+        working-directory: V2rayNG
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleFdroidDebug
@@ -34,5 +34,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KianNet-VPN-2.4.3
-          path: app/build/outputs/apk/fdroid/debug/*.apk
+          path: V2rayNG/app/build/outputs/apk/fdroid/debug/*.apk
           if-no-files-found: error
