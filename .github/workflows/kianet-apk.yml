@@ -19,8 +19,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Install Android SDK
-        run: sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-36
+            build-tools;36.0.0
 
       - name: Build APK
         working-directory: V2rayNG
