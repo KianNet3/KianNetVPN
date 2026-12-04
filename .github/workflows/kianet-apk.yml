@@ -1,9 +1,13 @@
 name: Build KianNet APK
+
 on:
   workflow_dispatch:
   push:
     branches:
       - kian-sync-2.4.3
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -59,9 +63,18 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleFdroidDebug
 
-      - name: Upload APK
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KianNet-VPN-2.4.3
+          name: KianNet-VPN-2.4.4
           path: V2rayNG/app/build/outputs/apk/fdroid/debug/*.apk
           if-no-files-found: error
+
+      - name: Publish APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.4.4
+          name: KianNet VPN 2.4.4
+          files: V2rayNG/app/build/outputs/apk/fdroid/debug/*.apk
+          fail_on_unmatched_files: true
+          make_latest: true
