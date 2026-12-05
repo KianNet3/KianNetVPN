@@ -44,17 +44,23 @@ android {
     }
 
     signingConfigs {
-        create("kianNetRelease") {
-            storeFile = file(providers.gradleProperty("KIANNET_STORE_FILE").get())
-            storePassword = providers.gradleProperty("KIANNET_STORE_PASSWORD").get()
-            keyAlias = providers.gradleProperty("KIANNET_KEY_ALIAS").get()
-            keyPassword = providers.gradleProperty("KIANNET_KEY_PASSWORD").get()
+        val sf = providers.gradleProperty("KIANNET_STORE_FILE").orNull
+        val sp = providers.gradleProperty("KIANNET_STORE_PASSWORD").orNull
+        val ka = providers.gradleProperty("KIANNET_KEY_ALIAS").orNull
+        val kp = providers.gradleProperty("KIANNET_KEY_PASSWORD").orNull
+        if (!sf.isNullOrBlank() && !sp.isNullOrBlank() && !ka.isNullOrBlank() && !kp.isNullOrBlank()) {
+            create("kianNetRelease") {
+                storeFile = file(sf)
+                storePassword = sp
+                keyAlias = ka
+                keyPassword = kp
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("kianNetRelease")
+            signingConfigs.findByName("kianNetRelease")?.let { signingConfig = it }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
