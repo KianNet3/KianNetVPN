@@ -37,6 +37,7 @@ private val KianNetMuted = Color(0xFFB8B8B8)
 fun MainBottomBar(
     displayText: String,
     isRunning: Boolean,
+    livePingMillis: Long?,
     freeQuotaRemainingMs: Long?,
     isDarkTheme: Boolean,
     onAction: (MainAction) -> Unit,
@@ -160,7 +161,16 @@ fun MainBottomBar(
                     fontSize = 11.sp,
                     maxLines = 2
                 )
-                val remainingMs = freeQuotaRemainingMs
+
+            if (isRunning && livePingMillis != null) {
+                Text(
+                    text = "Ping: ${livePingMillis} ms",
+                    color = KianMuted,
+                    fontSize = 9.sp,
+                    maxLines = 1
+                )
+            }
+            val remainingMs = freeQuotaRemainingMs
                 if (remainingMs != null) {
                     val totalSeconds = remainingMs.coerceAtLeast(0L) / 1000L
                     Text(

@@ -18,6 +18,21 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.delay
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
@@ -56,7 +71,14 @@ import com.v2ray.ang.ui.mobile.UserAssetActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 
+private data class RemoteAd(
+    val text: String,
+    val imageUrl: String,
+    val durationSeconds: Int
+)
+
 open class MainActivity : HelperBaseComponentActivity() {
+    private val remoteAdState = mutableStateOf<RemoteAd?>(null)
 
     private val policyClient = OkHttpClient.Builder()
         .callTimeout(8, TimeUnit.SECONDS)
@@ -118,6 +140,12 @@ open class MainActivity : HelperBaseComponentActivity() {
     override fun ScreenContent() {
         BackHandler { moveTaskToBack(false) }
         MainContent(mainViewModel, ::handleMainAction, ::navigateTo)
+        remoteAdState.value?.let { ad ->
+            RemoteAdDialog(ad) {
+                remoteAdState.value = null
+                startV2RayNow()
+            }
+        }
     }
 
     @Composable
@@ -233,7 +261,30 @@ open class MainActivity : HelperBaseComponentActivity() {
                         policy.optBoolean("blocked", false) -> toast(message)
                         policy.optBoolean("maintenance", false) -> toast(message)
                         !policy.optBoolean("enabled", true) -> toast(message)
-                        else -> startV2RayNow()
+                        else -> {
+                            val guid = mainViewModel.uiState.value.selectedGuid
+                            val isFree = !guid.isNullOrBlank() &&
+                                MmkvManager.isKianNetFreeServer(guid)
+
+                            if (isFree && policy.optBoolean("adEnabled", false)) {
+                                val adText = policy.optString("adText", "").trim()
+                                val imageUrl = policy.optString("adImageUrl", "").trim()
+                                val duration = policy.optInt("adDurationSeconds", 4)
+                                    .coerceIn(1, 60)
+
+                                if (adText.isNotEmpty() || imageUrl.isNotEmpty()) {
+                                    remoteAdState.value = RemoteAd(
+                                        text = adText,
+                                        imageUrl = imageUrl,
+                                        durationSeconds = duration
+                                    )
+                                } else {
+                                    startV2RayNow()
+                                }
+                            } else {
+                                startV2RayNow()
+                            }
+                        }
                     }
                 }
             }
@@ -336,4 +387,41 @@ open class MainActivity : HelperBaseComponentActivity() {
         }
         return super.onKeyDown(keyCode, event)
     }
+}
+
+
+@Composable
+private fun RemoteAdDialog(ad: RemoteAd, onFinished: () -> Unit) {
+    val remaining = remember(ad) { mutableIntStateOf(ad.durationSeconds) }
+
+    androidx.compose.runtime.LaunchedEffect(ad) {
+        for (seconds in ad.durationSeconds downTo 1) {
+            remaining.intValue = seconds
+            delay(1000)
+        }
+        remaining.intValue = 0
+        onFinished()
+    }
+
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("تبلیغ KianNet") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (ad.imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = ad.imageUrl,
+                        contentDescription = "تبلیغ KianNet",
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+                if (ad.text.isNotBlank()) {
+                    Text(ad.text)
+                }
+                Text("اتصال پس از ${remaining.intValue} ثانیه...")
+            }
+        },
+        confirmButton = {}
+    )
 }

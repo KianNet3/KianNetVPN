@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.net.Uri
 import android.graphics.Color
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -60,7 +61,7 @@ object NotificationManager {
             }
 
         mBuilder = NotificationCompat.Builder(service, channelId)
-            .setSmallIcon(R.drawable.ic_stat_name)
+            .setSmallIcon(R.drawable.ic_stat_kianet)
             .setContentTitle(currentConfig?.remarks ?: service.getString(R.string.app_name))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
@@ -134,6 +135,60 @@ object NotificationManager {
     
 
     
+
+
+    /**
+     * Shows a persistent, independent notification when the free quota ends.
+     */
+    fun showKianNetFreeQuotaNotification(exhausted: Boolean) {
+        val service = getService() ?: return
+        val channelId = "kianet_free_quota_channel"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationHelper.ensureNotificationChannel(
+                context = service,
+                channelId = channelId,
+                channelNameRes = R.string.kianet_free_quota_channel,
+                importance = android.app.NotificationManager.IMPORTANCE_DEFAULT
+            )
+        }
+
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val channelIntent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://t.me/kian_Net1")
+        )
+        val channelPendingIntent = PendingIntent.getActivity(
+            service,
+            74,
+            channelIntent,
+            flags
+        )
+
+        val message = service.getString(
+            if (exhausted) R.string.kianet_free_quota_finished_message
+            else R.string.kianet_free_quota_first_message
+        )
+
+        val notification = NotificationCompat.Builder(service, channelId)
+            .setSmallIcon(R.drawable.ic_stat_name)
+            .setContentTitle(service.getString(R.string.kianet_free_quota_title))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setContentText(message)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .addAction(
+                R.drawable.ic_stat_name,
+                service.getString(R.string.kianet_free_quota_channel_button),
+                channelPendingIntent
+            )
+            .build()
+
+        androidx.core.app.NotificationManagerCompat
+            .from(service)
+            .notify(74, notification)
+    }
 
     /**
      * Gets the service instance.

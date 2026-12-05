@@ -58,6 +58,14 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
+    LaunchedEffect(isRunning) {
+        if (isRunning) {
+            while (true) {
+                mainViewModel.requestLivePing()
+                kotlinx.coroutines.delay(10_000L)
+            }
+        }
+    }
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
@@ -389,6 +397,7 @@ fun MainScreen(
                 MainBottomBar(
                     displayText = displayText,
                     isRunning = isRunning,
+                livePingMillis = uiState.livePingMillis,
                     freeQuotaRemainingMs = freeQuotaRemainingMs,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction,

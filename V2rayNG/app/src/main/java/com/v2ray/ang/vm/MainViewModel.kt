@@ -105,6 +105,8 @@ class MainViewModel(
 ) : BaseViewModel(application) {
 
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val livePingRequestId = "KIANNET_LIVE_PING"
+    @Volatile private var livePingRequestPending = false
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
     private val preloadDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
 
@@ -250,8 +252,22 @@ class MainViewModel(
 
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
             is MainServiceEvent.MeasureDelayResult -> {
-                if (!uiState.value.isRunning) return
-                _uiState.update { it.copy(isTesting = false, status = MainStatus.ConnectionTest(event.result)) }
+                if (event.requestId == livePingRequestId) {
+                    livePingRequestPending = false
+                    if (!uiState.value.isRunning) return
+                    _uiState.update {
+                        it.copy(livePingMillis = event.result.delayMillis.takeIf { value -> value >= 0L })
+                    }
+                } else {
+                    if (!uiState.value.isRunning) return
+                    _uiState.update {
+                        it.copy(
+                            isTesting = false,
+                            status = MainStatus.ConnectionTest(event.result),
+                            livePingMillis = event.result.delayMillis.takeIf { value -> value >= 0L }
+                        )
+                    }
+                }
             }
 
             is MainServiceEvent.MeasureConfigSuccess -> {
@@ -520,15 +536,25 @@ class MainViewModel(
         } else {
             emptyMap()
         }
+        val freeServerGuids =
+            MmkvManager.decodeSettingsStringSet("KIANET_FREE_SERVER_GUIDS").orEmpty()
+
         return servers.map { server ->
             buildServerRowUiModel(
                 server = server,
                 subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty(),
-                displayRemarks = if (MmkvManager.isKianNetFreeServer(server.guid)) {
-                    server.profile.remarks.replace(Regex("@[A-Za-z0-9_.-]+"), "KianNet")
-                } else {
-                    server.profile.remarks
-                }
+                displayRemarks = if (server.guid in freeServerGuids) {
+                val originalRemarks = server.profile.remarks
+                val flag = originalRemarks.codePoints().toArray().toList()
+                    .windowed(2).firstOrNull {
+                        it.all { cp -> cp in 0x1F1E6..0x1F1FF }
+                    }?.let {
+                        String(Character.toChars(it[0])) + String(Character.toChars(it[1]))
+                    }.orEmpty()
+                if (flag.isNotEmpty()) "$flag KianNet" else "KianNet"
+            } else {
+                server.profile.remarks
+            }
             )
         }
     }
@@ -688,35 +714,45 @@ class MainViewModel(
                         .use { it.readText() }
 
                     if (configText.isBlank()) {
-                        throw IllegalStateException("GitHub config list is empty")
+                        throw IllegalStateException("KianNet config list is empty")
                     }
 
-                    val targetGroupId = uiState.value.selectedGroupId
-                    val previousGuids = MmkvManager.decodeServerList(targetGroupId).toSet()
+                    val targetGroupId = "KIANNET_FREE_CONFIGS"
+                    val freeSubscription =
+                        MmkvManager.decodeSubscription(targetGroupId) ?: SubscriptionItem()
+                    freeSubscription.remarks = "KianNet Free"
+                    MmkvManager.encodeSubscription(targetGroupId, freeSubscription)
+
                     val importResult = importBatchConfigFromText(
                         configText,
                         targetGroupId,
-                        true
+                        false
                     )
-                    val importedFreeGuids = MmkvManager.decodeServerList(targetGroupId)
-                        .filterNot { it in previousGuids }
-                    MmkvManager.markKianNetFreeServers(importedFreeGuids)
+
+                    if (importResult.first > 0) {
+                        val freeGuids = MmkvManager.decodeServerList(targetGroupId)
+                        MmkvManager.replaceKianNetFreeServers(freeGuids)
+                    }
                     importResult
                 }
 
                 val (count, countSub) = result
-                when {
-                    count > 0 -> {
-                        toast(getString(R.string.title_import_config_count, count))
-                        setupGroupTab(forceRefresh = true)
+                if (count > 0 || countSub > 0) {
+                    setSelectedSubscriptionId("KIANNET_FREE_CONFIGS")
+                    _uiState.update {
+                        it.copy(selectedGroupId = "KIANNET_FREE_CONFIGS")
                     }
-                    countSub > 0 -> setupGroupTab(forceRefresh = true)
-                    else -> toastError(R.string.toast_failure)
+                    if (count > 0) {
+                        toast(getString(R.string.title_import_config_count, count))
+                    }
+                    setupGroupTab(forceRefresh = true)
+                } else {
+                    toastError(R.string.toast_failure)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to fetch KianNet GitHub configs", e)
+                LogUtil.e(AppConfig.TAG, "Failed to fetch KianNet configs", e)
                 toastError(R.string.toast_failure)
             }
         }
@@ -1049,6 +1085,13 @@ class MainViewModel(
         testResultFlushJob = null
         pendingTestResults.clear()
     }
+    fun requestLivePing() {
+        if (!uiState.value.isRunning || livePingRequestPending) return
+        livePingRequestPending = true
+        testCurrentServerRealPingService(livePingRequestId)
+    }
+
+
 
     fun testCurrentServerRealPing() {
         if (!uiState.value.isRunning) return
@@ -1093,6 +1136,7 @@ class MainViewModel(
         _uiState.update { state ->
             state.copy(
                 isRunning = running,
+                livePingMillis = if (running) state.livePingMillis else null,
                 isTesting = testRequests.isTesting,
                 status = if (!clearTestingText && state.isRunning == running) state.status
                 else if (running) MainStatus.Connected else MainStatus.Disconnected
@@ -1226,7 +1270,8 @@ class MainViewModel(
     private fun testCurrentServerRealPingService(requestId: String) {
         MessageHelper.sendMsg2ServiceForResult(app, AppConfig.MSG_MEASURE_DELAY, requestId) { handled ->
             if (!handled) {
-                viewModelScope.launch {
+            if (requestId == livePingRequestId) livePingRequestPending = false
+            viewModelScope.launch {
                     _uiState.update { it.copy(isTesting = false) }
                 }
             }

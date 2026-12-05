@@ -20,6 +20,7 @@ import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
@@ -99,6 +100,13 @@ object CoreServiceManager {
             return false
         }
 
+        val selectedGuid = MmkvManager.getSelectServer()
+        if (selectedGuid != null && !KianNetFreeQuotaManager.canStart(selectedGuid)) {
+            NotificationManager.showKianNetFreeQuotaNotification(true)
+            serviceControl?.get()?.stopService()
+            return false
+        }
+
         try {
             doStartCoreLoop(service, vpnInterface)
             return true
@@ -158,6 +166,11 @@ object CoreServiceManager {
             error("Core failed to start")
         }
 
+        KianNetFreeQuotaManager.start(guid) { exhausted ->
+            NotificationManager.showKianNetFreeQuotaNotification(exhausted)
+            serviceControl?.get()?.stopService()
+        }
+
         if (browserDialer != null) {
             browserDialer!!.stop()
             browserDialer = null
@@ -188,6 +201,7 @@ object CoreServiceManager {
      * @return True if the core was stopped successfully, false otherwise.
      */
     fun stopCoreLoop(): Boolean {
+        KianNetFreeQuotaManager.stop()
         connectionTestScope.coroutineContext.cancelChildren()
         val service = getService() ?: return false
 

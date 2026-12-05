@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "com.kiannet.vpn"
-        minSdk = 24
+        minSdk = 30
         targetSdk = 37
         versionCode = 764
         versionName = "2.4.4"
@@ -43,8 +43,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("kianNetRelease") {
+            storeFile = file(providers.gradleProperty("KIANNET_STORE_FILE").get())
+            storePassword = providers.gradleProperty("KIANNET_STORE_PASSWORD").get()
+            keyAlias = providers.gradleProperty("KIANNET_KEY_ALIAS").get()
+            keyPassword = providers.gradleProperty("KIANNET_KEY_PASSWORD").get()
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("kianNetRelease")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

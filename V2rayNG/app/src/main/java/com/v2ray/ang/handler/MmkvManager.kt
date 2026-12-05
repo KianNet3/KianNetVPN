@@ -983,6 +983,10 @@ object MmkvManager {
         encodeSettings(key, saved)
     }
 
+    fun replaceKianNetFreeServers(guids: Collection<String>) {
+        encodeSettings("KIANET_FREE_SERVER_GUIDS", guids.toMutableSet())
+    }
+
     fun isKianNetFreeServer(guid: String): Boolean {
         return decodeSettingsStringSet("KIANET_FREE_SERVER_GUIDS")?.contains(guid) == true
     }
