@@ -193,6 +193,11 @@ fun GroupPagerPage(
 
     ServerListPage(
         rows = visibleRows,
+        emptyMessage = when (serverFilter) {
+            "favorites" -> "هنوز سروری به علاقه‌مندی‌ها اضافه نکرده‌اید"
+            "history" -> "تاریخچه سرورهای استفاده‌شده خالی است"
+            else -> "هنوز سروری برای نمایش وجود ندارد"
+        },
         selectedGuid = selectedGuid,
         locateTarget = groupLocateTarget,
         canReorder = canReorder,
@@ -217,6 +222,7 @@ private class ServerRowActions(
 @Composable
 private fun ServerListPage(
     rows: List<ServerRowUiModel>,
+    emptyMessage: String,
     selectedGuid: String?,
     locateTarget: LocateTarget?,
     canReorder: Boolean,
@@ -232,7 +238,18 @@ private fun ServerListPage(
 
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
-    if (doubleColumnDisplay) {
+    if (rows.isEmpty()) {
+        Box(
+            modifier = Modifier.fillMaxSize().padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = emptyMessage,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+    } else if (doubleColumnDisplay) {
         val reorderableGridState = if (canReorder) {
             rememberReorderableLazyGridState(gridState) { from, to ->
                 move(from.key, to.key)
