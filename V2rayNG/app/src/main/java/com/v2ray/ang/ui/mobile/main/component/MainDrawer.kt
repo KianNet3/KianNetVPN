@@ -80,7 +80,8 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(180.dp),
+                color = Color(0xFF080808)
             ) {
                 Column(
                     modifier = Modifier
@@ -103,7 +104,12 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = Color(0xFFFF8500)
+                    )
+                    Text(
+                        text = "VPN CONNECTION",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFAAAAAA)
                     )
                 }
             }
