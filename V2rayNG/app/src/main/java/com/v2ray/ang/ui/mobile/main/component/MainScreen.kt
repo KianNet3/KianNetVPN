@@ -134,12 +134,14 @@ fun MainScreen(
             "home", "configs", "history" -> Unit
             else -> selectedQuickTab = "home"
         }
+    }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(selectedQuickTab) {
         if (selectedQuickTab == "home" && showSearch) {
             showSearch = false
             onAction(MainAction.Search(""))
         }
     }
-    var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
 
     var showDelAllConfirm by remember { mutableStateOf(false) }
