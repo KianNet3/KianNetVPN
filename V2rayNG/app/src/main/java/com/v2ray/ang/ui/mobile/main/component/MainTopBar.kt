@@ -43,7 +43,8 @@ fun MainTopBar(
     onSearchClick: () -> Unit,
     onAddClick: () -> Unit,
     onMoreClick: () -> Unit,
-    folderContent: @Composable ColumnScope.() -> Unit = {}
+    folderContent: @Composable ColumnScope.() -> Unit = {},
+    showConfigActions: Boolean = true
 ) {
     val context = LocalContext.current
 
@@ -151,14 +152,16 @@ fun MainTopBar(
                         )
                     }
                     Spacer(modifier = Modifier.weight(1f))
-                    IconButton(onClick = onSearchClick, modifier = Modifier.size(36.dp)) {
-                        Icon(painter = painterResource(R.drawable.ic_search_24dp), contentDescription = "جست‌وجو", tint = KianNetOrange, modifier = Modifier.size(21.dp))
-                    }
-                    IconButton(onClick = onAddClick, modifier = Modifier.size(36.dp)) {
-                        Icon(painter = painterResource(R.drawable.ic_add_24dp), contentDescription = "افزودن", tint = KianNetOrange, modifier = Modifier.size(21.dp))
-                    }
-                    IconButton(onClick = onMoreClick, modifier = Modifier.size(36.dp)) {
-                        Icon(painter = painterResource(R.drawable.ic_more_vert_24dp), contentDescription = "بیشتر", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                    if (showConfigActions) {
+                        IconButton(onClick = onSearchClick, modifier = Modifier.size(36.dp)) {
+                            Icon(painter = painterResource(R.drawable.ic_search_24dp), contentDescription = "جست‌وجو", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                        }
+                        IconButton(onClick = onAddClick, modifier = Modifier.size(36.dp)) {
+                            Icon(painter = painterResource(R.drawable.ic_add_24dp), contentDescription = "افزودن", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                        }
+                        IconButton(onClick = onMoreClick, modifier = Modifier.size(36.dp)) {
+                            Icon(painter = painterResource(R.drawable.ic_more_vert_24dp), contentDescription = "بیشتر", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                        }
                     }
                 }
             }
