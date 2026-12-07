@@ -355,7 +355,10 @@ fun MainScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(top = innerPadding.calculateTopPadding()),
+                            .padding(
+                                top = innerPadding.calculateTopPadding(),
+                                bottom = bottomBarHeight
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         val connectionColor = if (isRunning) {
