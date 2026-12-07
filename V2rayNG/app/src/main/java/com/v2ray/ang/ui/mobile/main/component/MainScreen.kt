@@ -369,18 +369,26 @@ fun MainScreen(
                                     )
                                 },
                                 onShareServer = { guid, profile ->
-                                    shareTarget = Triple(
-                                        guid,
-                                        profile,
-                                        false
-                                    )
+                                    if (MmkvManager.isKianNetFreeServer(guid)) {
+                                        mainViewModel.toastError("کانفیگ‌های رایگان KianNet قابل کپی یا اشتراک‌گذاری نیستند")
+                                    } else {
+                                        shareTarget = Triple(
+                                            guid,
+                                            profile,
+                                            false
+                                        )
+                                    }
                                 },
                                 onMoreServer = { guid, profile ->
-                                    shareTarget = Triple(
-                                        guid,
-                                        profile,
-                                        true
-                                    )
+                                    if (MmkvManager.isKianNetFreeServer(guid)) {
+                                        mainViewModel.toastError("کانفیگ‌های رایگان KianNet قابل کپی یا اشتراک‌گذاری نیستند")
+                                    } else {
+                                        shareTarget = Triple(
+                                            guid,
+                                            profile,
+                                            true
+                                        )
+                                    }
                                 },
                                 onRemoveServer = removeServer,
                                 contentPadding = PaddingValues(
