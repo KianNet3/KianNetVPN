@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -41,6 +42,9 @@ fun MainBottomBar(
     freeQuotaRemainingMs: Long?,
     isDarkTheme: Boolean,
     onAction: (MainAction) -> Unit,
+    selectedQuickTab: String,
+    onQuickTabSelected: (String) -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -183,7 +187,50 @@ fun MainBottomBar(
             }
         }
 
-
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf("all" to "خانه", "favorites" to "علاقه‌مندی", "history" to "تاریخچه").forEach { (tab, label) ->
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { onQuickTabSelected(tab) }
+                        .padding(vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = when (tab) {
+                            "favorites" -> "★"
+                            "history" -> "◷"
+                            else -> "⌂"
+                        },
+                        color = if (selectedQuickTab == tab) KianOrange else KianMuted,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = label,
+                        color = if (selectedQuickTab == tab) KianOrange else KianMuted,
+                        fontSize = 10.sp,
+                        fontWeight = if (selectedQuickTab == tab) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClick = onSettingsClick)
+                    .padding(vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text("⚙", color = KianMuted, fontSize = 18.sp)
+                Text("تنظیمات", color = KianMuted, fontSize = 10.sp)
+            }
+        }
     }
 }
 
