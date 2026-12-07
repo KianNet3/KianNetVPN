@@ -1,13 +1,37 @@
 package com.v2ray.ang.handler
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Base64
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 object KianNetFreeQuotaManager {
+    data class RemoteStartResult(val started: Boolean, val message: String = "")
+
+    private const val API_BASE = "https://kiannet-control-api-production.up.railway.app"
+    private const val IDENTITY_PREFS = "kiannet_stage5_identity"
+    private const val KEY_DEVICE_ID = "device_id"
+    private const val KEY_DEVICE_SECRET = "device_secret"
     private const val KEY_DATE = "KIANET_FREE_QUOTA_DATE"
     private const val KEY_USED = "KIANET_FREE_QUOTA_USED_MS"
     private const val KEY_ENABLED = "KIANET_FREE_QUOTA_ENABLED"
@@ -16,15 +40,28 @@ object KianNetFreeQuotaManager {
     private const val DEFAULT_TOTAL_MINUTES = 70L
     private const val DEFAULT_FIRST_MINUTES = 40L
     private const val TICK_MS = 1000L
+    private const val HEARTBEAT_MS = 20_000L
+    private const val MAX_HEARTBEAT_FAILURES = 2
 
     private val lock = Any()
     private val handler = Handler(Looper.getMainLooper())
+    private val remoteScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(6, TimeUnit.SECONDS)
+        .readTimeout(6, TimeUnit.SECONDS)
+        .writeTimeout(6, TimeUnit.SECONDS)
+        .callTimeout(8, TimeUnit.SECONDS)
+        .build()
+    private val jsonType = "application/json; charset=utf-8".toMediaType()
 
     private var active = false
     private var baseUsed = 0L
     private var startedAt = 0L
     private var callback: ((Boolean) -> Unit)? = null
     private var ticker: Runnable? = null
+    private var heartbeatJob: Job? = null
+    private var remoteSessionStarted = false
+    private var appContext: Context? = null
 
     private fun totalLimitMs(): Long =
         MmkvManager.decodeSettingsLong(KEY_TOTAL_MINUTES, DEFAULT_TOTAL_MINUTES)
@@ -36,13 +73,8 @@ object KianNetFreeQuotaManager {
             .coerceIn(1L, (totalMinutes - 1L).coerceAtLeast(1L)) * 60_000L
     }
 
-    fun isEnabled(): Boolean =
-        MmkvManager.decodeSettingsBool(KEY_ENABLED, true)
+    fun isEnabled(): Boolean = MmkvManager.decodeSettingsBool(KEY_ENABLED, true)
 
-    /**
-     * Applies the latest values received from the KianNet admin policy.
-     * Values are cached locally so the last valid quota still works offline.
-     */
     fun configure(enabled: Boolean, totalMinutes: Int, firstSessionMinutes: Int) {
         val total = totalMinutes.toLong().coerceIn(2L, 1440L)
         val first = firstSessionMinutes.toLong().coerceIn(1L, total - 1L)
@@ -72,8 +104,7 @@ object KianNetFreeQuotaManager {
 
     private fun usedLocked(): Long {
         resetDayLocked()
-        return MmkvManager.decodeSettingsLong(KEY_USED, 0L)
-            .coerceIn(0L, totalLimitMs())
+        return MmkvManager.decodeSettingsLong(KEY_USED, 0L).coerceIn(0L, totalLimitMs())
     }
 
     fun remainingMs(): Long {
@@ -83,28 +114,148 @@ object KianNetFreeQuotaManager {
                 resetDayLocked()
                 val elapsed = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L)
                 (baseUsed + elapsed).coerceAtMost(totalLimitMs())
-            } else {
-                usedLocked()
-            }
+            } else usedLocked()
             return (totalLimitMs() - used).coerceAtLeast(0L)
         }
     }
 
-    fun canStart(guid: String): Boolean {
-        if (!MmkvManager.isKianNetFreeServer(guid) || !isEnabled()) return true
-        synchronized(lock) {
-            return usedLocked() < totalLimitMs()
+    // The server is authoritative for KianNet Free. Other folders are never restricted here.
+    fun canStart(guid: String): Boolean =
+        !MmkvManager.isKianNetFreeServer(guid) || isEnabled()
+
+    private fun identity(context: Context, forceNew: Boolean = false): Pair<String, String> {
+        val prefs = context.getSharedPreferences(IDENTITY_PREFS, Context.MODE_PRIVATE)
+        var id = if (forceNew) "" else prefs.getString(KEY_DEVICE_ID, "").orEmpty()
+        var secret = if (forceNew) "" else prefs.getString(KEY_DEVICE_SECRET, "").orEmpty()
+        if (id.isBlank() || secret.length < 32) {
+            id = "KN" + UUID.randomUUID().toString().replace("-", "")
+            val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+            secret = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            prefs.edit().putString(KEY_DEVICE_ID, id).putString(KEY_DEVICE_SECRET, secret).apply()
+        }
+        return id to secret
+    }
+
+    private fun request(
+        path: String,
+        method: String,
+        device: Pair<String, String>? = null,
+        payload: JSONObject? = null
+    ): JSONObject? {
+        return try {
+            val builder = Request.Builder().url(API_BASE + path)
+            device?.let {
+                builder.header("X-Device-Id", it.first)
+                builder.header("X-Device-Secret", it.second)
+            }
+            if (method == "GET") builder.get()
+            else builder.method(
+                method,
+                (payload ?: JSONObject()).toString().toRequestBody(jsonType)
+            )
+            http.newCall(builder.build()).execute().use { response ->
+                val raw = response.body?.string().orEmpty()
+                val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
+                if (!response.isSuccessful) result.put("_httpCode", response.code)
+                result
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun registerDevice(device: Pair<String, String>): JSONObject? {
+        val payload = JSONObject()
+            .put("deviceId", device.first)
+            .put("deviceSecret", device.second)
+        return request("/v1/register", "POST", payload = payload)
+    }
+
+    fun startRemote(context: Context, guid: String): RemoteStartResult {
+        if (!MmkvManager.isKianNetFreeServer(guid)) return RemoteStartResult(true)
+        if (!isEnabled()) return RemoteStartResult(false, "سهمیه پوشه رایگان غیرفعال است")
+        appContext = context.applicationContext
+
+        var device = identity(context)
+        var registration = registerDevice(device)
+        if (registration == null) {
+            return RemoteStartResult(false, "سرور سهمیه در دسترس نیست؛ اتصال رایگان فعلاً ممکن نیست")
+        }
+        if (registration.optInt("_httpCode") == 409) {
+            device = identity(context, forceNew = true)
+            registration = registerDevice(device)
+        }
+        if (registration == null || !registration.optBoolean("registered", false)) {
+            return RemoteStartResult(false, "ثبت امن دستگاه انجام نشد")
+        }
+
+        val started = request("/v1/start", "POST", device, JSONObject())
+            ?: return RemoteStartResult(false, "ارتباط با سرور سهمیه برقرار نشد")
+        if (!started.optBoolean("started", false)) {
+            val error = started.optString("error")
+            val message = if (error == "daily_quota_exhausted") {
+                "سهمیه روزانه پوشه رایگان KianNet تمام شده است"
+            } else if (error == "already_connected") {
+                "نشست قبلی هنوز فعال است؛ چند لحظه بعد دوباره تلاش کنید"
+            } else {
+                "شروع سهمیه رایگان ناموفق بود"
+            }
+            return RemoteStartResult(false, message)
+        }
+        synchronized(lock) { remoteSessionStarted = true }
+        return RemoteStartResult(true)
+    }
+
+    private fun startHeartbeat(context: Context, onLimitReached: (Boolean) -> Unit) {
+        heartbeatJob?.cancel()
+        val device = identity(context)
+        heartbeatJob = remoteScope.launch {
+            var failures = 0
+            while (isActive) {
+                delay(HEARTBEAT_MS)
+                val result = request("/v1/heartbeat", "POST", device, JSONObject())
+                if (result == null || result.optBoolean("active", false).not() &&
+                    !result.optBoolean("limitReached", false)
+                ) {
+                    failures++
+                    if (failures >= MAX_HEARTBEAT_FAILURES) {
+                        handler.post { onLimitReached(false) }
+                        break
+                    }
+                    continue
+                }
+                failures = 0
+                if (result.optBoolean("limitReached", false)) {
+                    val exhausted = result.optLong("remainingMs", 0L) <= 0L
+                    handler.post { onLimitReached(exhausted) }
+                    break
+                }
+            }
+        }
+    }
+
+    fun stopRemote(context: Context) {
+        heartbeatJob?.cancel()
+        heartbeatJob = null
+        val shouldStop = synchronized(lock) {
+            val wasStarted = remoteSessionStarted
+            remoteSessionStarted = false
+            wasStarted
+        }
+        if (shouldStop) {
+            request("/v1/stop", "POST", identity(context), JSONObject())
         }
     }
 
     fun start(guid: String, onLimitReached: (Boolean) -> Unit) {
         if (!MmkvManager.isKianNetFreeServer(guid) || !isEnabled()) return
+        val context = appContext
+        if (context != null) startHeartbeat(context, onLimitReached)
 
         synchronized(lock) {
             if (active) return
             val current = usedLocked()
             if (current >= totalLimitMs()) return
-
             active = true
             baseUsed = current
             startedAt = SystemClock.elapsedRealtime()
@@ -114,36 +265,25 @@ object KianNetFreeQuotaManager {
                 override fun run() {
                     var reached: Boolean? = null
                     var reachedCallback: ((Boolean) -> Unit)? = null
-
                     synchronized(lock) {
                         if (!active) return
                         resetDayLocked()
-
-                        val elapsed = (SystemClock.elapsedRealtime() - startedAt)
-                            .coerceAtLeast(0L)
+                        val elapsed = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L)
                         val total = (baseUsed + elapsed).coerceAtMost(totalLimitMs())
                         MmkvManager.encodeSettings(KEY_USED, total)
-
                         val dailyLimit = totalLimitMs()
                         val firstLimit = firstLimitMs()
                         val limit = if (baseUsed < firstLimit) firstLimit else dailyLimit
-
                         if (total >= limit) {
                             MmkvManager.encodeSettings(KEY_USED, limit)
-                            reached = (limit >= dailyLimit)
+                            reached = limit >= dailyLimit
                             reachedCallback = callback
                             stopLocked()
-                        } else {
-                            handler.postDelayed(this, TICK_MS)
-                        }
+                        } else handler.postDelayed(this, TICK_MS)
                     }
-
-                    reached?.let { exhausted ->
-                        reachedCallback?.invoke(exhausted)
-                    }
+                    reached?.let { reachedCallback?.invoke(it) }
                 }
             }
-
             ticker = task
             handler.postDelayed(task, TICK_MS)
         }
@@ -153,8 +293,7 @@ object KianNetFreeQuotaManager {
         synchronized(lock) {
             if (active) {
                 resetDayLocked()
-                val elapsed = (SystemClock.elapsedRealtime() - startedAt)
-                    .coerceAtLeast(0L)
+                val elapsed = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L)
                 val total = (baseUsed + elapsed).coerceAtMost(totalLimitMs())
                 MmkvManager.encodeSettings(KEY_USED, total)
             }
