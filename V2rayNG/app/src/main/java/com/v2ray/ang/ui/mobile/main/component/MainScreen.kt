@@ -58,11 +58,20 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
+
+    LaunchedEffect(Unit) {
+        onAction(MainAction.FetchKianNetServers)
+        while (true) {
+            delay(30L * 60L * 1000L)
+            onAction(MainAction.FetchKianNetServers)
+        }
+    }
+
     LaunchedEffect(isRunning) {
         if (isRunning) {
             while (true) {
                 mainViewModel.requestLivePing()
-                kotlinx.coroutines.delay(10_000L)
+                delay(10_000L)
             }
         }
     }
