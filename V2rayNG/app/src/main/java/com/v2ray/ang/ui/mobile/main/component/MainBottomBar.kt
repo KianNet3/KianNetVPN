@@ -88,74 +88,77 @@ fun MainBottomBar(
             Text("مشاهده", color = KianOrange, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
 
-        // Connection status and primary action
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = statusColor.copy(alpha = 0.10f))
-                .clip(RoundedCornerShape(20.dp))
-                .background(KianPanelRaised)
-                .border(1.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                .clickable { onAction(MainAction.ToggleService) }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
+        if (selectedQuickTab == "home") {
+            Row(
                 modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(statusColor.copy(alpha = 0.13f))
-                    .border(1.5.dp, statusColor, RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = statusColor.copy(alpha = 0.10f))
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(KianPanelRaised)
+                    .border(1.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+                    .clickable { onAction(MainAction.ToggleService) }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    painter = painterResource(android.R.drawable.ic_lock_power_off),
-                    contentDescription = if (isRunning) "قطع اتصال" else "اتصال",
-                    tint = statusColor,
-                    modifier = Modifier.size(25.dp)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        if (isRunning) "اتصال برقرار است" else "آماده اتصال",
-                        color = statusColor,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(statusColor.copy(alpha = 0.13f))
+                        .border(1.5.dp, statusColor, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(android.R.drawable.ic_lock_power_off),
+                        contentDescription = if (isRunning) "قطع اتصال" else "اتصال",
+                        tint = statusColor,
+                        modifier = Modifier.size(25.dp)
                     )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (isRunning) "اتصال برقرار است" else "آماده اتصال",
+                            color = statusColor,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        if (isRunning) displayText else "برای اتصال لمس کنید",
+                        color = KianMuted,
+                        fontSize = 10.sp,
+                        maxLines = 1
+                    )
+                    if (isRunning && livePingMillis != null) {
+                        Text("پینگ: ${livePingMillis} ms", color = KianGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    freeQuotaRemainingMs?.let { remaining ->
+                        val seconds = remaining.coerceAtLeast(0L) / 1000L
+                        Text(
+                            "سهمیه رایگان: %02d:%02d".format(seconds / 60L, seconds % 60L),
+                            color = KianGreen,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
                 Text(
-                    if (isRunning) displayText else "برای اتصال لمس کنید",
-                    color = KianMuted,
-                    fontSize = 10.sp,
-                    maxLines = 1
+                    if (isRunning) "قطع" else "اتصال",
+                    color = statusColor,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(statusColor.copy(alpha = 0.12f))
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
-                if (isRunning && livePingMillis != null) {
-                    Text("پینگ: ${livePingMillis} ms", color = KianGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                }
-                freeQuotaRemainingMs?.let { remaining ->
-                    val seconds = remaining.coerceAtLeast(0L) / 1000L
-                    Text(
-                        "سهمیه رایگان: %02d:%02d".format(seconds / 60L, seconds % 60L),
-                        color = KianGreen,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
             }
-            Text(
-                if (isRunning) "قطع" else "اتصال",
-                color = statusColor,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(statusColor.copy(alpha = 0.12f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
-            )
+    
+    
         }
 
         // Shortcuts
@@ -187,8 +190,8 @@ fun MainBottomBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             listOf(
-                Triple("all", "⌂", "خانه"),
-                Triple("favorites", "★", "علاقه‌مندی"),
+                Triple("home", "⌂", "خانه"),
+                Triple("configs", "▤", "کانفیگ‌ها"),
                 Triple("history", "◷", "تاریخچه")
             ).forEach { (tab, icon, label) ->
                 val selected = selectedQuickTab == tab
