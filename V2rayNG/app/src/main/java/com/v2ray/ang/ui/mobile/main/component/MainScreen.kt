@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
+import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
@@ -62,7 +63,7 @@ fun MainScreen(
     LaunchedEffect(Unit) {
         onAction(MainAction.FetchKianNetServers)
         while (true) {
-            delay(30L * 60L * 1000L)
+            delay(KianNetRemoteSettings.freeConfigRefreshIntervalMs())
             onAction(MainAction.FetchKianNetServers)
         }
     }
