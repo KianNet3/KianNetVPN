@@ -134,6 +134,10 @@ fun MainScreen(
             "home", "configs", "history" -> Unit
             else -> selectedQuickTab = "home"
         }
+        if (selectedQuickTab == "home" && showSearch) {
+            showSearch = false
+            onAction(MainAction.Search(""))
+        }
     }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
@@ -321,7 +325,7 @@ fun MainScreen(
                         showMoreMenu = true
                         showImportMenu = false
                     },
-
+                    showConfigActions = selectedQuickTab != "home"
                 )
             },
             floatingActionButton = {}
