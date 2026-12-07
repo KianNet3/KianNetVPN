@@ -47,7 +47,6 @@ fun MainBottomBar(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val statusColor = if (isRunning) KianGreen else KianOrange
 
     Column(
         modifier = modifier
@@ -57,127 +56,58 @@ fun MainBottomBar(
             .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Official channel card
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(KianPanel)
-                .clickable {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/kian_Net1")))
-                    }
-                }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(11.dp))
-                    .background(KianOrange),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("K", color = KianBlack, fontSize = 24.sp, fontWeight = FontWeight.Black)
-            }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("کانال رسمی KianNet", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text("اخبار، اطلاعیه‌ها و کانفیگ‌های رایگان", color = KianMuted, fontSize = 10.sp)
-            }
-            Text("مشاهده", color = KianOrange, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        }
-
         if (selectedQuickTab == "home") {
+            // Official channel card
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(8.dp, RoundedCornerShape(20.dp), ambientColor = statusColor.copy(alpha = 0.10f))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(KianPanelRaised)
-                    .border(1.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
-                    .clickable { onAction(MainAction.ToggleService) }
-                    .padding(horizontal = 18.dp, vertical = 18.dp),
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(KianPanel)
+                    .clickable {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/kian_Net1")))
+                        }
+                    }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(66.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(statusColor.copy(alpha = 0.13f))
-                        .border(1.5.dp, statusColor, RoundedCornerShape(16.dp)),
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(KianOrange),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        painter = painterResource(android.R.drawable.ic_lock_power_off),
-                        contentDescription = if (isRunning) "قطع اتصال" else "اتصال",
-                        tint = statusColor,
-                        modifier = Modifier.size(31.dp)
-                    )
+                    Text("K", color = KianBlack, fontSize = 24.sp, fontWeight = FontWeight.Black)
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            if (isRunning) "اتصال برقرار است" else "آماده اتصال",
-                            color = statusColor,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Text(
-                        if (isRunning) displayText else "برای اتصال لمس کنید",
-                        color = KianMuted,
-                        fontSize = 10.sp,
-                        maxLines = 1
-                    )
-                    if (isRunning && livePingMillis != null) {
-                        Text("پینگ: ${livePingMillis} ms", color = KianGreen, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    freeQuotaRemainingMs?.let { remaining ->
-                        val seconds = remaining.coerceAtLeast(0L) / 1000L
-                        Text(
-                            "سهمیه رایگان: %02d:%02d".format(seconds / 60L, seconds % 60L),
-                            color = KianGreen,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("کانال رسمی KianNet", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("اخبار، اطلاعیه‌ها و کانفیگ‌های رایگان", color = KianMuted, fontSize = 10.sp)
                 }
-                Text(
-                    if (isRunning) "قطع" else "اتصال",
-                    color = statusColor,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(statusColor.copy(alpha = 0.12f))
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                )
+                Text("مشاهده", color = KianOrange, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
-    
-    
         }
 
-        // Shortcuts
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ShortcutTile(
-                modifier = Modifier.weight(1f),
-                icon = "🎁",
-                title = "دعوت دوستان",
-                onClick = { onAction(MainAction.OpenReferralBot) }
-            )
-            ShortcutTile(
-                modifier = Modifier.weight(1f),
-                icon = "💬",
-                title = "پشتیبانی",
-                onClick = { onAction(MainAction.OpenKianNetSupport) }
-            )
+        if (selectedQuickTab == "home") {
+            // Shortcuts
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ShortcutTile(
+                    modifier = Modifier.weight(1f),
+                    icon = "🎁",
+                    title = "دعوت دوستان",
+                    onClick = { onAction(MainAction.OpenReferralBot) }
+                )
+                ShortcutTile(
+                    modifier = Modifier.weight(1f),
+                    icon = "💬",
+                    title = "پشتیبانی",
+                    onClick = { onAction(MainAction.OpenKianNetSupport) }
+                )
+            }
         }
 
         // Bottom navigation
