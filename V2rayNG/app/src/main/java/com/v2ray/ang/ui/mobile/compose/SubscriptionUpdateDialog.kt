@@ -71,6 +71,7 @@ fun SubscriptionUpdateDialog(
             TextButton(onClick = onDismiss) {
                 Text(text = stringResource(R.string.action_cancel))
             }
-        }
+        },
+        containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface
     )
 }
