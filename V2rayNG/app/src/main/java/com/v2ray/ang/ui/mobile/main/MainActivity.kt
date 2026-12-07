@@ -249,7 +249,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun fetchRemoteAnnouncement() {
         val request = Request.Builder()
-            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy.json")
+            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy-2.4.5.json")
             .build()
 
         policyClient.newCall(request).enqueue(object : Callback {
@@ -293,7 +293,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun startV2Ray() {
         val request = Request.Builder()
-            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy.json")
+            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy-2.4.5.json")
             .build()
 
         policyClient.newCall(request).enqueue(object : Callback {
