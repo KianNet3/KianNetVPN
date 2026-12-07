@@ -1,6 +1,8 @@
 package com.v2ray.ang.ui.mobile.compose
 
 import android.view.ViewTreeObserver.OnGlobalLayoutListener
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -140,6 +144,19 @@ fun ServerSelectListDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(vertical = 3.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                                    else MaterialTheme.colorScheme.surfaceContainerLow
+                                )
+                                .then(
+                                    if (isSelected) Modifier.border(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                                        RoundedCornerShape(12.dp)
+                                    ) else Modifier
+                                )
                                 .then(
                                     if (showRadio) Modifier.selectable(
                                         selected = isSelected,
@@ -147,7 +164,7 @@ fun ServerSelectListDialog(
                                         role = Role.RadioButton
                                     ) else Modifier.clickable { onSelected(option) }
                                 )
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
+                                .padding(vertical = 11.dp, horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (showRadio) {
