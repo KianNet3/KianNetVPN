@@ -35,6 +35,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
+import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
@@ -263,6 +264,9 @@ open class MainActivity : HelperBaseComponentActivity() {
                     null
                 } ?: return
 
+                KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
+                    policy.optInt("freeConfigRefreshMinutes", 30)
+                )
                 if (!policy.optBoolean("announcementEnabled", false)) return
                 val title = policy.optString("announcementTitle", "").trim()
                 val message = policy.optString("announcementText", "").trim()
@@ -321,6 +325,9 @@ open class MainActivity : HelperBaseComponentActivity() {
                         enabled = policy.optBoolean("freeQuotaEnabled", true),
                         totalMinutes = policy.optInt("freeQuotaTotalMinutes", 70),
                         firstSessionMinutes = policy.optInt("freeQuotaFirstSessionMinutes", 40)
+                    )
+                    KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
+                        policy.optInt("freeConfigRefreshMinutes", 30)
                     )
 
                     val message = policy.optString(
