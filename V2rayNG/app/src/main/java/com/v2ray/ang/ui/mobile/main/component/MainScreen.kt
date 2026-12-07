@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -376,7 +378,7 @@ fun MainScreen(
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
                             )
-                            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 26.dp))
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(26.dp))
                             Box(
                                 modifier = Modifier
                                     .size(150.dp)
@@ -388,7 +390,7 @@ fun MainScreen(
                             ) {
                                 Text("⏻", color = connectionColor, fontSize = 78.sp)
                             }
-                            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                             Text(
                                 if (isRunning) "اتصال برقرار است" else "برای اتصال لمس کنید",
                                 color = connectionColor,
