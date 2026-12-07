@@ -34,6 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.v2ray.ang.handler.KianNetServerCollections
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -388,6 +391,7 @@ private fun ServerListItem(
     } else {
         stringResource(R.string.server_test_delay_value, row.testDelayMillis)
     }
+    var isFavorite by remember(row.guid) { mutableStateOf(KianNetServerCollections.isFavorite(row.guid)) }
     val selectedStateDescription = if (isSelected) {
         stringResource(R.string.acc_selected_server)
     } else {
@@ -402,7 +406,10 @@ private fun ServerListItem(
                     stateDescription = selectedStateDescription
                 }
             }
-            .clickable { actions.select(row.guid) }
+            .clickable {
+                KianNetServerCollections.addToHistory(row.guid)
+                actions.select(row.guid)
+            }
     ) {
         Box(
             Modifier
@@ -430,6 +437,18 @@ private fun ServerListItem(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(row.remarks, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                IconButton(
+                    onClick = {
+                        isFavorite = KianNetServerCollections.toggleFavorite(row.guid)
+                    },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Text(
+                        text = if (isFavorite) "★" else "☆",
+                        color = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 22.sp
+                    )
+                }
                 if (!MmkvManager.isKianNetFreeServer(row.guid)) {
                     if (doubleColumnDisplay) {
                         IconButton(onClick = { actions.more(row.guid, row.profile) }, Modifier.size(36.dp)) {
