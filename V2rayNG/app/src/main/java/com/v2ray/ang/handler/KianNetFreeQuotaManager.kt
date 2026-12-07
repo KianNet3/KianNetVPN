@@ -15,6 +15,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -90,7 +91,9 @@ object KianNetFreeQuotaManager {
     }
 
     private fun today(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("Asia/Tehran")
+        }.format(Date())
 
     private fun resetDayLocked() {
         val date = today()
@@ -181,9 +184,11 @@ object KianNetFreeQuotaManager {
         if (registration == null) {
             return RemoteStartResult(false, "سرور سهمیه در دسترس نیست؛ اتصال رایگان فعلاً ممکن نیست")
         }
+        if (registration.optInt("_httpCode") == 403) {
+            return RemoteStartResult(false, "این دستگاه از دسترسی پوشه رایگان غیرفعال شده است")
+        }
         if (registration.optInt("_httpCode") == 409) {
-            device = identity(context, forceNew = true)
-            registration = registerDevice(device)
+            return RemoteStartResult(false, "تأیید هویت این دستگاه ناموفق بود؛ اطلاعات برنامه را پاک نکنید")
         }
         if (registration == null || !registration.optBoolean("registered", false)) {
             return RemoteStartResult(false, "ثبت امن دستگاه انجام نشد")
@@ -214,6 +219,10 @@ object KianNetFreeQuotaManager {
             while (isActive) {
                 delay(HEARTBEAT_MS)
                 val result = request("/v1/heartbeat", "POST", device, JSONObject())
+                if (result?.optInt("_httpCode") == 401 || result?.optInt("_httpCode") == 403) {
+                    handler.post { onLimitReached(false) }
+                    break
+                }
                 if (result == null || result.optBoolean("active", false).not() &&
                     !result.optBoolean("limitReached", false)
                 ) {
