@@ -81,13 +81,34 @@ fun MainScreen(
 
     LaunchedEffect(isRunning, selectedGuid) {
         val guid = selectedGuid
-        if (!isRunning || guid.isNullOrBlank() || !MmkvManager.isKianNetFreeServer(guid)) {
+        if (!isRunning || guid.isNullOrBlank() ||
+            !MmkvManager.isKianNetFreeServer(guid) ||
+            !KianNetFreeQuotaManager.isEnabled()
+        ) {
+            KianNetFreeQuotaManager.stop()
             freeQuotaRemainingMs = null
             return@LaunchedEffect
         }
-        while (true) {
-            freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
-            delay(1000L)
+
+        KianNetFreeQuotaManager.start(guid) { totalExhausted ->
+            val remainingMinutes = KianNetFreeQuotaManager.remainingMs() / 60_000L
+            onAction(MainAction.ToggleService)
+            mainViewModel.toastError(
+                if (totalExhausted) {
+                    "سهمیه روزانه پوشه رایگان تمام شد؛ سهمیه فردا ساعت ۰۰:۰۰ شارژ می‌شود"
+                } else {
+                    "زمان اتصال اول تمام شد؛ $remainingMinutes دقیقه باقی مانده است. برای اتصال دوم دوباره وصل شوید"
+                }
+            )
+        }
+
+        try {
+            while (true) {
+                freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
+                delay(1000L)
+            }
+        } finally {
+            KianNetFreeQuotaManager.stop()
         }
     }
     val doubleColumnDisplay = uiState.doubleColumnDisplay
