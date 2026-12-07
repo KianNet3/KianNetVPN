@@ -10,8 +10,11 @@ import java.util.Locale
 object KianNetFreeQuotaManager {
     private const val KEY_DATE = "KIANET_FREE_QUOTA_DATE"
     private const val KEY_USED = "KIANET_FREE_QUOTA_USED_MS"
-    private const val FIRST_LIMIT = 40L * 60L * 1000L
-    private const val TOTAL_LIMIT = 70L * 60L * 1000L
+    private const val KEY_ENABLED = "KIANET_FREE_QUOTA_ENABLED"
+    private const val KEY_TOTAL_MINUTES = "KIANET_FREE_QUOTA_TOTAL_MINUTES"
+    private const val KEY_FIRST_MINUTES = "KIANET_FREE_QUOTA_FIRST_MINUTES"
+    private const val DEFAULT_TOTAL_MINUTES = 70L
+    private const val DEFAULT_FIRST_MINUTES = 40L
     private const val TICK_MS = 1000L
 
     private val lock = Any()
@@ -22,6 +25,37 @@ object KianNetFreeQuotaManager {
     private var startedAt = 0L
     private var callback: ((Boolean) -> Unit)? = null
     private var ticker: Runnable? = null
+
+    private fun totalLimitMs(): Long =
+        MmkvManager.decodeSettingsLong(KEY_TOTAL_MINUTES, DEFAULT_TOTAL_MINUTES)
+            .coerceIn(2L, 1440L) * 60_000L
+
+    private fun firstLimitMs(): Long {
+        val totalMinutes = totalLimitMs() / 60_000L
+        return MmkvManager.decodeSettingsLong(KEY_FIRST_MINUTES, DEFAULT_FIRST_MINUTES)
+            .coerceIn(1L, (totalMinutes - 1L).coerceAtLeast(1L)) * 60_000L
+    }
+
+    fun isEnabled(): Boolean =
+        MmkvManager.decodeSettingsBool(KEY_ENABLED, true)
+
+    /**
+     * Applies the latest values received from the KianNet admin policy.
+     * Values are cached locally so the last valid quota still works offline.
+     */
+    fun configure(enabled: Boolean, totalMinutes: Int, firstSessionMinutes: Int) {
+        val total = totalMinutes.toLong().coerceIn(2L, 1440L)
+        val first = firstSessionMinutes.toLong().coerceIn(1L, total - 1L)
+        synchronized(lock) {
+            MmkvManager.encodeSettings(KEY_ENABLED, enabled)
+            MmkvManager.encodeSettings(KEY_TOTAL_MINUTES, total)
+            MmkvManager.encodeSettings(KEY_FIRST_MINUTES, first)
+            val limit = total * 60_000L
+            val used = MmkvManager.decodeSettingsLong(KEY_USED, 0L).coerceAtLeast(0L)
+            if (used > limit) MmkvManager.encodeSettings(KEY_USED, limit)
+            if (active && baseUsed > limit) baseUsed = limit
+        }
+    }
 
     private fun today(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -39,36 +73,37 @@ object KianNetFreeQuotaManager {
     private fun usedLocked(): Long {
         resetDayLocked()
         return MmkvManager.decodeSettingsLong(KEY_USED, 0L)
-            .coerceIn(0L, TOTAL_LIMIT)
+            .coerceIn(0L, totalLimitMs())
     }
 
     fun remainingMs(): Long {
+        if (!isEnabled()) return 0L
         synchronized(lock) {
             val used = if (active) {
                 resetDayLocked()
                 val elapsed = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L)
-                (baseUsed + elapsed).coerceAtMost(TOTAL_LIMIT)
+                (baseUsed + elapsed).coerceAtMost(totalLimitMs())
             } else {
                 usedLocked()
             }
-            return (TOTAL_LIMIT - used).coerceAtLeast(0L)
+            return (totalLimitMs() - used).coerceAtLeast(0L)
         }
     }
 
     fun canStart(guid: String): Boolean {
-        if (!MmkvManager.isKianNetFreeServer(guid)) return true
+        if (!MmkvManager.isKianNetFreeServer(guid) || !isEnabled()) return true
         synchronized(lock) {
-            return usedLocked() < TOTAL_LIMIT
+            return usedLocked() < totalLimitMs()
         }
     }
 
     fun start(guid: String, onLimitReached: (Boolean) -> Unit) {
-        if (!MmkvManager.isKianNetFreeServer(guid)) return
+        if (!MmkvManager.isKianNetFreeServer(guid) || !isEnabled()) return
 
         synchronized(lock) {
             if (active) return
             val current = usedLocked()
-            if (current >= TOTAL_LIMIT) return
+            if (current >= totalLimitMs()) return
 
             active = true
             baseUsed = current
@@ -86,18 +121,16 @@ object KianNetFreeQuotaManager {
 
                         val elapsed = (SystemClock.elapsedRealtime() - startedAt)
                             .coerceAtLeast(0L)
-                        val total = (baseUsed + elapsed).coerceAtMost(TOTAL_LIMIT)
+                        val total = (baseUsed + elapsed).coerceAtMost(totalLimitMs())
                         MmkvManager.encodeSettings(KEY_USED, total)
 
-                        val limit = if (baseUsed < FIRST_LIMIT) {
-                            FIRST_LIMIT
-                        } else {
-                            TOTAL_LIMIT
-                        }
+                        val dailyLimit = totalLimitMs()
+                        val firstLimit = firstLimitMs()
+                        val limit = if (baseUsed < firstLimit) firstLimit else dailyLimit
 
                         if (total >= limit) {
                             MmkvManager.encodeSettings(KEY_USED, limit)
-                            reached = (limit == TOTAL_LIMIT)
+                            reached = (limit >= dailyLimit)
                             reachedCallback = callback
                             stopLocked()
                         } else {
@@ -122,7 +155,7 @@ object KianNetFreeQuotaManager {
                 resetDayLocked()
                 val elapsed = (SystemClock.elapsedRealtime() - startedAt)
                     .coerceAtLeast(0L)
-                val total = (baseUsed + elapsed).coerceAtMost(TOTAL_LIMIT)
+                val total = (baseUsed + elapsed).coerceAtMost(totalLimitMs())
                 MmkvManager.encodeSettings(KEY_USED, total)
             }
             stopLocked()
