@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.mobile.main.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +44,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.KianNetRemoteSettings
@@ -391,7 +395,25 @@ fun MainScreen(
                                     .clickable { onAction(MainAction.ToggleService) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("⏻", color = connectionColor, fontSize = 78.sp)
+                                Canvas(Modifier.size(64.dp)) {
+                                    val stroke = size.minDimension * 0.095f
+                                    drawLine(
+                                        color = connectionColor,
+                                        start = Offset(size.width / 2f, size.height * 0.08f),
+                                        end = Offset(size.width / 2f, size.height * 0.48f),
+                                        strokeWidth = stroke,
+                                        cap = StrokeCap.Round
+                                    )
+                                    drawArc(
+                                        color = connectionColor,
+                                        startAngle = 135f,
+                                        sweepAngle = 270f,
+                                        useCenter = false,
+                                        topLeft = Offset(size.width * 0.12f, size.height * 0.12f),
+                                        size = androidx.compose.ui.geometry.Size(size.width * 0.76f, size.height * 0.76f),
+                                        style = Stroke(width = stroke, cap = StrokeCap.Round)
+                                    )
+                                }
                             }
                             androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                             Text(
