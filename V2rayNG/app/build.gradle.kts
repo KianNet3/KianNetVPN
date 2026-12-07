@@ -59,6 +59,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfigs.findByName("kianNetRelease")?.let { signingConfig = it }
+        }
         release {
             signingConfigs.findByName("kianNetRelease")?.let { signingConfig = it }
             isMinifyEnabled = false
