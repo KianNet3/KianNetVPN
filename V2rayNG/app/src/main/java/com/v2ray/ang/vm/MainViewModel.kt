@@ -31,6 +31,7 @@ import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.helper.MessageHelper
@@ -1152,6 +1153,25 @@ class MainViewModel(
     // ---------- Running state ----------
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
         if (!running || clearTestingText) testRequests.invalidateCurrent()
+
+        if (running) {
+            val guid = uiState.value.selectedGuid
+            if (!guid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(guid)) {
+                KianNetFreeQuotaManager.start(guid) { totalExhausted ->
+                    MessageHelper.sendMsg2Service(app, AppConfig.MSG_STATE_STOP, "")
+                    if (totalExhausted) {
+                        toastError("سهمیه ۷۰ دقیقه‌ای رایگان امروز تمام شد؛ سهمیه فردا ساعت ۰۰:۰۰ تمدید می‌شود")
+                    } else {
+                        toast("۴۰ دقیقه اتصال اول تمام شد؛ ۳۰ دقیقه باقی‌مانده با اتصال دوباره فعال می‌شود")
+                    }
+                }
+            } else {
+                KianNetFreeQuotaManager.stop()
+            }
+        } else {
+            KianNetFreeQuotaManager.stop()
+        }
+
         _uiState.update { state ->
             state.copy(
                 isRunning = running,
