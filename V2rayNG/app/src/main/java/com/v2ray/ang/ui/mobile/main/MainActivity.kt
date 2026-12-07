@@ -348,6 +348,11 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun editServer(guid: String, profile: ProfileItem) {
+        if (MmkvManager.isKianNetFreeServer(guid)) {
+            toast("ویرایش کانفیگ‌های رایگان KianNet غیرفعال است")
+            return
+        }
+
         val activityClass = when (profile.configType) {
             EConfigType.CUSTOM, EConfigType.CUSTOM_OUTBOUND -> ServerCustomConfigActivity::class.java
             EConfigType.POLICYGROUP -> ServerGroupActivity::class.java
