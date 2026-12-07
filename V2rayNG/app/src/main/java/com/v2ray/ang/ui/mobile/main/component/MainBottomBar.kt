@@ -97,12 +97,12 @@ fun MainBottomBar(
                     .background(KianPanelRaised)
                     .border(1.dp, statusColor.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
                     .clickable { onAction(MainAction.ToggleService) }
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 18.dp, vertical = 18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
+                        .size(66.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(statusColor.copy(alpha = 0.13f))
                         .border(1.5.dp, statusColor, RoundedCornerShape(16.dp)),
@@ -112,7 +112,7 @@ fun MainBottomBar(
                         painter = painterResource(android.R.drawable.ic_lock_power_off),
                         contentDescription = if (isRunning) "قطع اتصال" else "اتصال",
                         tint = statusColor,
-                        modifier = Modifier.size(25.dp)
+                        modifier = Modifier.size(31.dp)
                     )
                 }
                 Spacer(Modifier.width(12.dp))
