@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 private val KianFolderOrange = Color(0xFFFF8500)
-private val KianFolderBlack = Color(0xFF151515)
+private val KianFolderBlack = Color(0xFF111111)
 private val KianFolderMuted = Color(0xFFB8B8B8)
 
 @Composable
@@ -110,10 +111,14 @@ private fun FolderCard(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                color = KianFolderBlack,
-                shape = RoundedCornerShape(
-                    if (highlighted) 19.dp else 15.dp
-                )
+                color = if (highlighted) Color(0xFF19130D) else KianFolderBlack,
+                shape = RoundedCornerShape(if (highlighted) 19.dp else 15.dp)
+            )
+            .border(
+                width = if (highlighted) 1.4.dp else 1.dp,
+                color = if (highlighted) KianFolderOrange.copy(alpha = 0.72f)
+                else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(if (highlighted) 19.dp else 15.dp)
             )
     ) {
         Row(
