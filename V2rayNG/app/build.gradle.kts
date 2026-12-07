@@ -18,8 +18,8 @@ android {
         applicationId = "com.kiannet.vpn"
         minSdk = 30
         targetSdk = 37
-        versionCode = 764
-        versionName = "2.4.4"
+        versionCode = 765
+        versionName = "2.4.5"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
