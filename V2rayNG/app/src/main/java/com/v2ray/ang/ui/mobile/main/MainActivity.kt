@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -78,8 +79,15 @@ private data class RemoteAd(
     val durationSeconds: Int
 )
 
+private data class RemoteAnnouncement(
+    val title: String,
+    val text: String,
+    val updatedAt: String
+)
+
 open class MainActivity : HelperBaseComponentActivity() {
     private val remoteAdState = mutableStateOf<RemoteAd?>(null)
+    private val remoteAnnouncementState = mutableStateOf<RemoteAnnouncement?>(null)
 
     private val policyClient = OkHttpClient.Builder()
         .callTimeout(8, TimeUnit.SECONDS)
@@ -126,6 +134,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mainViewModel.onAction(MainAction.Initialize)
+        fetchRemoteAnnouncement()
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
     }
@@ -141,6 +150,18 @@ open class MainActivity : HelperBaseComponentActivity() {
     override fun ScreenContent() {
         BackHandler { moveTaskToBack(false) }
         MainContent(mainViewModel, ::handleMainAction, ::navigateTo)
+        remoteAnnouncementState.value?.let { announcement ->
+            AlertDialog(
+                onDismissRequest = { dismissRemoteAnnouncement(announcement) },
+                title = { Text(announcement.title.ifBlank { "اطلاعیه KianNet" }) },
+                text = { Text(announcement.text) },
+                confirmButton = {
+                    Button(onClick = { dismissRemoteAnnouncement(announcement) }) {
+                        Text("متوجه شدم")
+                    }
+                }
+            )
+        }
         remoteAdState.value?.let { ad ->
             RemoteAdDialog(ad) {
                 remoteAdState.value = null
@@ -221,6 +242,47 @@ open class MainActivity : HelperBaseComponentActivity() {
         if (mainViewModel.uiState.value.isRunning) {
             mainViewModel.testCurrentServerRealPing()
         }
+    }
+
+    private fun fetchRemoteAnnouncement() {
+        val request = Request.Builder()
+            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy.json")
+            .build()
+
+        policyClient.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = Unit
+
+            override fun onResponse(call: Call, response: Response) {
+                val policy = try {
+                    response.use {
+                        if (it.isSuccessful) JSONObject(it.body?.string() ?: "") else null
+                    }
+                } catch (_: Exception) {
+                    null
+                } ?: return
+
+                if (!policy.optBoolean("announcementEnabled", false)) return
+                val title = policy.optString("announcementTitle", "").trim()
+                val message = policy.optString("announcementText", "").trim()
+                val updatedAt = policy.optString("announcementUpdatedAt", "").trim()
+                if (message.isBlank() || updatedAt.isBlank()) return
+
+                val preferences = getSharedPreferences("kiannet_remote_policy", MODE_PRIVATE)
+                if (preferences.getString("last_announcement", "") == updatedAt) return
+
+                runOnUiThread {
+                    remoteAnnouncementState.value = RemoteAnnouncement(title, message, updatedAt)
+                }
+            }
+        })
+    }
+
+    private fun dismissRemoteAnnouncement(announcement: RemoteAnnouncement) {
+        getSharedPreferences("kiannet_remote_policy", MODE_PRIVATE)
+            .edit()
+            .putString("last_announcement", announcement.updatedAt)
+            .apply()
+        remoteAnnouncementState.value = null
     }
 
     private fun startV2Ray() {
