@@ -1,5 +1,8 @@
 package com.v2ray.ang.ui.mobile.main.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,6 +11,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Button
@@ -29,12 +33,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.KianNetRemoteSettings
@@ -350,7 +356,16 @@ fun MainScreen(
                             .padding(top = innerPadding.calculateTopPadding()),
                         contentAlignment = Alignment.Center
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        val connectionColor = if (isRunning) {
+                            androidx.compose.ui.graphics.Color(0xFF35C98A)
+                        } else {
+                            androidx.compose.ui.graphics.Color(0xFFFF8500)
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
                             Text(
                                 "KianNet",
                                 color = androidx.compose.ui.graphics.Color(0xFFFF8500),
@@ -360,6 +375,42 @@ fun MainScreen(
                                 "اتصال سریع و پایدار",
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                            )
+                            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 26.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(150.dp)
+                                    .clip(CircleShape)
+                                    .background(connectionColor.copy(alpha = 0.13f))
+                                    .border(3.dp, connectionColor, CircleShape)
+                                    .clickable { onAction(MainAction.ToggleService) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("⏻", color = connectionColor, fontSize = 78.sp)
+                            }
+                            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
+                            Text(
+                                if (isRunning) "اتصال برقرار است" else "برای اتصال لمس کنید",
+                                color = connectionColor,
+                                style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+                            )
+                            if (isRunning && uiState.livePingMillis != null) {
+                                Text(
+                                    "پینگ: ${uiState.livePingMillis} ms",
+                                    color = androidx.compose.ui.graphics.Color(0xFF35C98A)
+                                )
+                            }
+                            freeQuotaRemainingMs?.let { remaining ->
+                                val seconds = remaining.coerceAtLeast(0L) / 1000L
+                                Text(
+                                    "سهمیه رایگان: %02d:%02d".format(seconds / 60L, seconds % 60L),
+                                    color = androidx.compose.ui.graphics.Color(0xFF35C98A)
+                                )
+                            }
+                            Text(
+                                displayText,
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall
                             )
                         }
                     }
@@ -377,6 +428,23 @@ fun MainScreen(
                                 )
                             )
                     ) {
+                        if (selectedQuickTab == "configs") {
+                            androidx.compose.foundation.layout.Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = { onAction(MainAction.FetchKianNetServers) },
+                                    enabled = !isLoading,
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("به‌روزرسانی کانفیگ‌ها") }
+                                Button(
+                                    onClick = { onAction(MainAction.FindBestKianNetServer) },
+                                    enabled = !uiState.isTesting,
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("پینگ و انتخاب بهترین") }
+                            }
+                        }
 
                         if (groups.size > 1) {
                             GroupTabBar(
