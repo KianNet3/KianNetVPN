@@ -127,6 +127,14 @@ fun MainScreen(
     val scope = rememberCoroutineScope()
 
     var selectedQuickTab by rememberSaveable { mutableStateOf("home") }
+    LaunchedEffect(selectedQuickTab) {
+        when (selectedQuickTab) {
+            "all" -> selectedQuickTab = "home"
+            "favorites" -> selectedQuickTab = "configs"
+            "home", "configs", "history" -> Unit
+            else -> selectedQuickTab = "home"
+        }
+    }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
 
