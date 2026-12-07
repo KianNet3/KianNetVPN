@@ -415,15 +415,29 @@ class MainViewModel(
             MainAction.FetchKianNetServers -> fetchKianNetServers()
             MainAction.ImportClipboard -> importClipboardAsync()
             is MainAction.ShareClipboard -> {
-                AngConfigManager.share2Clipboard(app, action.guid)
+                if (MmkvManager.isKianNetFreeServer(action.guid)) {
+                    toastError("کانفیگ‌های رایگان KianNet قابل کپی یا اشتراک‌گذاری نیستند")
+                } else {
+                    AngConfigManager.share2Clipboard(app, action.guid)
+                }
             }
 
-            is MainAction.ShareFullContent -> shareFullContentAsync(action.guid)
+            is MainAction.ShareFullContent -> {
+                if (MmkvManager.isKianNetFreeServer(action.guid)) {
+                    toastError("کانفیگ‌های رایگان KianNet قابل کپی یا اشتراک‌گذاری نیستند")
+                } else {
+                    shareFullContentAsync(action.guid)
+                }
+            }
             is MainAction.LocateHandled -> consumeLocateTarget(action.target)
             is MainAction.MoveServer -> moveServer(action)
             is MainAction.ShareQRCode -> {
-                val bitmap = share2QRCode(action.guid)
-                _uiState.update { it.copy(shareQRCodeBitmap = bitmap) }
+                if (MmkvManager.isKianNetFreeServer(action.guid)) {
+                    toastError("کانفیگ‌های رایگان KianNet قابل کپی یا اشتراک‌گذاری نیستند")
+                } else {
+                    val bitmap = share2QRCode(action.guid)
+                    _uiState.update { it.copy(shareQRCodeBitmap = bitmap) }
+                }
             }
 
             MainAction.DismissQRCodeDialog -> {
@@ -776,7 +790,12 @@ class MainViewModel(
                     } else {
                         currentServers().map { it.guid }
                     }
-                    val ret = shareNonCustomConfigsToClipboard(list)
+                    val shareableList = list.filterNot { MmkvManager.isKianNetFreeServer(it) }
+                    if (shareableList.isEmpty()) {
+                        toastError("کانفیگ‌های رایگان KianNet قابل کپی یا اشتراک‌گذاری نیستند")
+                        return@withContext
+                    }
+                    val ret = shareNonCustomConfigsToClipboard(shareableList)
                     if (ret > 0) {
                         toast(getString(R.string.title_export_config_count, ret))
                     } else {
