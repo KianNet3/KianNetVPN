@@ -121,7 +121,9 @@ fun MainScreen(
     }
 
     val removeServer: (String, String) -> Unit = { guid, profileName ->
-        if (confirmRemove) {
+        if (MmkvManager.isKianNetFreeServer(guid)) {
+            mainViewModel.toastError("حذف کانفیگ‌های رایگان KianNet غیرفعال است")
+        } else if (confirmRemove) {
             showRemoveConfirm = ServerDeleteTarget(guid, profileName)
         } else {
             onAction(MainAction.RemoveServer(guid))
