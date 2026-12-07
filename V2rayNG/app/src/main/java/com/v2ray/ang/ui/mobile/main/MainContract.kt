@@ -56,6 +56,8 @@ sealed interface MainAction {
 
     data object FetchKianNetServers : MainAction
     data object FindBestKianNetServer : MainAction
+    data object OpenReferralBot : MainAction
+    data object OpenKianNetSupport : MainAction
     data object ImportQRcode : MainAction
     data object ImportClipboard : MainAction
     data object ImportConfigLocal : MainAction
