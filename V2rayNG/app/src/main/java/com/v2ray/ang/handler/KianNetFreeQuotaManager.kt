@@ -4,12 +4,14 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.util.Base64
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -126,14 +128,37 @@ object KianNetFreeQuotaManager {
     fun canStart(guid: String): Boolean =
         !MmkvManager.isKianNetFreeServer(guid) || isEnabled()
 
-    private fun identity(context: Context, forceNew: Boolean = false): Pair<String, String> {
+    private fun sha256(value: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+    private fun identity(context: Context): Pair<String, String> {
         val prefs = context.getSharedPreferences(IDENTITY_PREFS, Context.MODE_PRIVATE)
-        var id = if (forceNew) "" else prefs.getString(KEY_DEVICE_ID, "").orEmpty()
-        var secret = if (forceNew) "" else prefs.getString(KEY_DEVICE_SECRET, "").orEmpty()
+        val androidId = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ANDROID_ID
+        ).orEmpty()
+
+        if (androidId.isNotBlank()) {
+            // Hash the app-scoped Android ID. The raw platform value never leaves the phone.
+            // This keeps the same pseudonymous identity across ordinary app reinstalls.
+            val namespace = "com.kiannet.vpn:free-quota:v1"
+            val id = "KN" + sha256("device:$namespace:$androidId").take(32)
+            val secret = sha256("proof:$namespace:$androidId")
+            prefs.edit().putString(KEY_DEVICE_ID, id).putString(KEY_DEVICE_SECRET, secret).apply()
+            return id to secret
+        }
+
+        var id = prefs.getString(KEY_DEVICE_ID, "").orEmpty()
+        var secret = prefs.getString(KEY_DEVICE_SECRET, "").orEmpty()
         if (id.isBlank() || secret.length < 32) {
             id = "KN" + UUID.randomUUID().toString().replace("-", "")
             val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
-            secret = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+            secret = Base64.encodeToString(
+                bytes,
+                Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+            )
             prefs.edit().putString(KEY_DEVICE_ID, id).putString(KEY_DEVICE_SECRET, secret).apply()
         }
         return id to secret
