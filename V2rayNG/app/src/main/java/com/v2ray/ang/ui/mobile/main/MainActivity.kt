@@ -188,6 +188,8 @@ open class MainActivity : HelperBaseComponentActivity() {
             is MainAction.ImportManually -> importManually(action.type)
             MainAction.RestartService -> LauncherManager.restartServiceOrStart(this, ::requestServiceStart)
             MainAction.LocateSelectedServer -> mainViewModel.triggerLocateSelectedServer()
+            MainAction.OpenReferralBot -> Utils.openUri(this, "https://t.me/KianNet3bot")
+            MainAction.OpenKianNetSupport -> Utils.openUri(this, "https://t.me/kian_20260")
             MainAction.Exit -> {
                 LauncherManager.stopService(this)
                 finishAndRemoveTask()
