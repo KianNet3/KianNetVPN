@@ -126,6 +126,7 @@ fun MainScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
+    var selectedQuickTab by rememberSaveable { mutableStateOf("all") }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
 
@@ -417,6 +418,7 @@ fun MainScreen(
                                 locateTarget = uiState.locateTarget,
                                 doubleColumnDisplay = doubleColumnDisplay,
                                 searchQuery = searchQuery,
+                                serverFilter = selectedQuickTab,
                                 onSelectServer = { guid ->
                                     onAction(MainAction.SelectServer(guid))
                                 },
@@ -470,6 +472,9 @@ fun MainScreen(
                     freeQuotaRemainingMs = freeQuotaRemainingMs,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction,
+                    selectedQuickTab = selectedQuickTab,
+                    onQuickTabSelected = { selectedQuickTab = it },
+                    onSettingsClick = { onNavigate(MainDestination.Settings) },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .onSizeChanged {
