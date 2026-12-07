@@ -136,7 +136,7 @@ object AngConfigManager {
      */
     fun shareFullContent2Clipboard(context: Context, guid: String?): Int {
         try {
-            if (guid == null) return -1
+            if (guid == null || MmkvManager.isKianNetFreeServer(guid)) return -1
             val result = CoreConfigManager.getV2rayConfig(context, guid)
             if (result.status) {
                 Utils.setClipboard(context, result.content)
@@ -158,6 +158,8 @@ object AngConfigManager {
      */
     private fun shareConfig(guid: String): String {
         try {
+            // Free KianNet profiles are connect-only and cannot be copied or shared.
+            if (MmkvManager.isKianNetFreeServer(guid)) return ""
             val config = MmkvManager.decodeServerConfig(guid) ?: return ""
 
             return config.configType.protocolScheme + when (config.configType) {
