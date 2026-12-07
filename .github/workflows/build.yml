@@ -6,6 +6,7 @@ on:
     branches:
       - kian-version-14
       - kian-branding
+      - stage5-device-quota-final
   workflow_dispatch:
 
 permissions:
