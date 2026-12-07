@@ -983,6 +983,10 @@ class MainViewModel(
     }
 
     fun removeServerAndRefresh(guid: String) {
+        if (MmkvManager.isKianNetFreeServer(guid)) {
+            toastError("حذف کانفیگ‌های رایگان KianNet غیرفعال است")
+            return
+        }
         if (guid == uiState.value.selectedGuid) {
             toast(R.string.toast_action_not_allowed)
             return
