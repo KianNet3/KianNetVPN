@@ -152,6 +152,7 @@ fun GroupPagerPage(
     locateTarget: LocateTarget?,
     doubleColumnDisplay: Boolean,
     searchQuery: String,
+    serverFilter: String = "all",
     onSelectServer: (String) -> Unit,
     onEditServer: (String, ProfileItem) -> Unit,
     onShareServer: (String, ProfileItem) -> Unit,
@@ -181,8 +182,17 @@ fun GroupPagerPage(
         )
     }
 
+    val visibleRows = when (serverFilter) {
+        "favorites" -> groupState.rows.filter { KianNetServerCollections.isFavorite(it.guid) }
+        "history" -> {
+            val order = KianNetServerCollections.history().withIndex().associate { it.value to it.index }
+            groupState.rows.filter { it.guid in order }.sortedBy { order[it.guid] }
+        }
+        else -> groupState.rows
+    }
+
     ServerListPage(
-        rows = groupState.rows,
+        rows = visibleRows,
         selectedGuid = selectedGuid,
         locateTarget = groupLocateTarget,
         canReorder = canReorder,
