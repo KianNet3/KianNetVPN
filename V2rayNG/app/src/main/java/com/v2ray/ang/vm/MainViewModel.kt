@@ -212,6 +212,7 @@ class MainViewModel(
 
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
+    @Volatile private var selectBestKianNetAfterPing = false
 
     private val initialPageReady = CompletableDeferred<Unit>()
 
@@ -413,6 +414,7 @@ class MainViewModel(
             is MainAction.Search -> filterConfig(action.query)
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
             MainAction.FetchKianNetServers -> fetchKianNetServers()
+            MainAction.FindBestKianNetServer -> findBestKianNetServer()
             MainAction.ImportClipboard -> importClipboardAsync()
             is MainAction.ShareClipboard -> {
                 if (MmkvManager.isKianNetFreeServer(action.guid)) {
@@ -712,6 +714,34 @@ class MainViewModel(
     }
 
 
+
+    private fun findBestKianNetServer() {
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                val servers = loadGroup(KIANET_FREE_GROUP_ID, forceRefresh = true)
+                    .filter { MmkvManager.isKianNetFreeServer(it.guid) }
+                if (servers.isEmpty()) {
+                    toastError("ابتدا کانفیگ‌های رایگان KianNet را دریافت کنید")
+                    return@launch
+                }
+
+                setSelectedSubscriptionId(KIANET_FREE_GROUP_ID)
+                savedStateHandle[SEARCH_QUERY_KEY] = ""
+                _uiState.update {
+                    it.copy(selectedGroupId = KIANET_FREE_GROUP_ID, searchQuery = "")
+                }
+                updateGroupUi(KIANET_FREE_GROUP_ID, servers)
+                selectBestKianNetAfterPing = true
+                testAllRealPing(serversOverride = servers)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                selectBestKianNetAfterPing = false
+                LogUtil.e(AppConfig.TAG, "Failed to select the best KianNet server", error)
+                toastError("بررسی بهترین سرور ناموفق بود")
+            }
+        }
+    }
 
     private fun fetchKianNetServers() {
         launchLoading {
@@ -1053,10 +1083,10 @@ class MainViewModel(
         }
     }
 
-    fun testAllRealPing(onlyTcp: Boolean = false) {
+    fun testAllRealPing(onlyTcp: Boolean = false, serversOverride: List<ServersCache>? = null) {
         cancelAllPing()
         val groupId = uiState.value.selectedGroupId
-        val servers = currentServers()
+        val servers = serversOverride ?: currentServers()
         if (servers.isEmpty()) {
             return
         }
@@ -1123,9 +1153,24 @@ class MainViewModel(
     }
 
     private fun onTestsFinished(requestId: String) {
-        if (testRequests.completeBulk(requestId) == null) return
+        val completedRequest = testRequests.completeBulk(requestId) ?: return
         resetTestStatus()
+        val shouldSelectBest = selectBestKianNetAfterPing &&
+            completedRequest.groupId == KIANET_FREE_GROUP_ID
+        if (shouldSelectBest) selectBestKianNetAfterPing = false
+
         viewModelScope.launch(ioDispatcher) {
+            if (shouldSelectBest) {
+                val best = groupUiFlows[KIANET_FREE_GROUP_ID]?.value?.servers
+                    ?.filter { MmkvManager.isKianNetFreeServer(it.guid) && it.testDelayMillis > 0L }
+                    ?.minByOrNull { it.testDelayMillis }
+                if (best != null) {
+                    updateSelectedGuid(best.guid)
+                    toast("بهترین سرور KianNet انتخاب شد · پینگ ${best.testDelayMillis} ms")
+                } else {
+                    toastError("پینگ قابل استفاده‌ای پیدا نشد؛ دوباره تست کنید")
+                }
+            }
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
         }
@@ -1314,6 +1359,7 @@ class MainViewModel(
     }
 
     private companion object {
+        const val KIANET_FREE_GROUP_ID = "KIANNET_FREE_CONFIGS"
         const val SEARCH_QUERY_KEY = "main_search_query"
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
     }
