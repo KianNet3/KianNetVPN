@@ -126,7 +126,7 @@ fun MainScreen(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    var selectedQuickTab by rememberSaveable { mutableStateOf("all") }
+    var selectedQuickTab by rememberSaveable { mutableStateOf("home") }
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
 
@@ -313,41 +313,7 @@ fun MainScreen(
                         showMoreMenu = true
                         showImportMenu = false
                     },
-                    folderContent = {
-            KianNetFolders(
-                            dedicatedCount = 0,
-                            kianNetContent = {
-                                Text(
-                                    text = "دریافت کانفیگ‌های رایگان از GitHub",
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                                )
-                                Button(
-                                    onClick = { onAction(MainAction.FetchKianNetServers) },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                                ) {
-                                    Text("دریافت و افزودن کانفیگ‌ها")
-                                }
-                                Button(
-                                    onClick = { onAction(MainAction.FindBestKianNetServer) },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                                ) {
-                                    Text("پیدا کردن بهترین سرور با تست پینگ")
-                                }
-                                Button(
-                                    onClick = { onAction(MainAction.OpenReferralBot) },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                                ) {
-                                    Text("دعوت دوستان و دریافت امتیاز")
-                                }
-                                Button(
-                                    onClick = { onAction(MainAction.OpenKianNetSupport) },
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
-                                ) {
-                                    Text("گزارش مشکل و ارتباط با پشتیبانی")
-                                }
-                            }
-                        )
-                    }
+
                 )
             },
             floatingActionButton = {}
@@ -363,7 +329,27 @@ fun MainScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
 
-                if (groups.isNotEmpty()) {
+                if (selectedQuickTab == "home") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = innerPadding.calculateTopPadding()),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                "KianNet",
+                                color = androidx.compose.ui.graphics.Color(0xFFFF8500),
+                                style = androidx.compose.material3.MaterialTheme.typography.headlineLarge
+                            )
+                            Text(
+                                "اتصال سریع و پایدار",
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                } else if (groups.isNotEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -418,7 +404,7 @@ fun MainScreen(
                                 locateTarget = uiState.locateTarget,
                                 doubleColumnDisplay = doubleColumnDisplay,
                                 searchQuery = searchQuery,
-                                serverFilter = selectedQuickTab,
+                                serverFilter = if (selectedQuickTab == "history") "history" else "all",
                                 onSelectServer = { guid ->
                                     onAction(MainAction.SelectServer(guid))
                                 },
