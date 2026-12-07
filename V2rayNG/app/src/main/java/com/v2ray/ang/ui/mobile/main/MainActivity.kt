@@ -224,7 +224,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun startV2Ray() {
         val request = Request.Builder()
-            .url("https://raw.githubusercontent.com/kianshirvani88-create/KianNet-Control-API/main/policy.json")
+            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy.json")
             .build()
 
         policyClient.newCall(request).enqueue(object : Callback {
