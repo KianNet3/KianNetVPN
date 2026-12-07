@@ -131,7 +131,7 @@ object KianNetFreeQuotaManager {
     private fun sha256(value: String): String =
         MessageDigest.getInstance("SHA-256")
             .digest(value.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 
     private fun identity(context: Context): Pair<String, String> {
         val prefs = context.getSharedPreferences(IDENTITY_PREFS, Context.MODE_PRIVATE)
