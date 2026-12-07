@@ -62,11 +62,11 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew :app:assembleFdroidDebug
+          ./gradlew :app:assemblePlaystoreDebug
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: KianNet-VPN-2.4.5-preview
-          path: V2rayNG/app/build/outputs/apk/fdroid/debug/*.apk
+          path: V2rayNG/app/build/outputs/apk/playstore/debug/*.apk
           if-no-files-found: error
