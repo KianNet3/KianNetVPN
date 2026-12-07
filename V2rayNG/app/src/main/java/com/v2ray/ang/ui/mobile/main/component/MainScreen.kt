@@ -373,9 +373,13 @@ fun MainScreen(
                                     onAction(MainAction.SelectServer(guid))
                                 },
                                 onEditServer = { guid, profile ->
-                                    onAction(
-                                        MainAction.EditServer(guid, profile)
-                                    )
+                                    if (MmkvManager.isKianNetFreeServer(guid)) {
+                                        mainViewModel.toastError("ویرایش کانفیگ‌های رایگان KianNet غیرفعال است")
+                                    } else {
+                                        onAction(
+                                            MainAction.EditServer(guid, profile)
+                                        )
+                                    }
                                 },
                                 onShareServer = { guid, profile ->
                                     if (MmkvManager.isKianNetFreeServer(guid)) {
