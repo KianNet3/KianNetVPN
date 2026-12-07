@@ -37,6 +37,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
@@ -107,10 +108,35 @@ object CoreServiceManager {
             return false
         }
 
+        val isKianNetFree = !selectedGuid.isNullOrBlank() &&
+            MmkvManager.isKianNetFreeServer(selectedGuid)
+        if (isKianNetFree) {
+            val remoteStart = runBlocking {
+                withContext(Dispatchers.IO) {
+                    KianNetFreeQuotaManager.startRemote(service, selectedGuid!!)
+                }
+            }
+            if (!remoteStart.started) {
+                MessageHelper.sendMsg2UI(
+                    service,
+                    AppConfig.MSG_STATE_START_FAILURE,
+                    remoteStart.message
+                )
+                NotificationManager.showKianNetFreeQuotaNotification(false)
+                serviceControl?.get()?.stopService()
+                return false
+            }
+        }
+
         try {
             doStartCoreLoop(service, vpnInterface)
             return true
         } catch (e: Exception) {
+            if (isKianNetFree) {
+                runBlocking(Dispatchers.IO) {
+                    KianNetFreeQuotaManager.stopRemote(service)
+                }
+            }
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: $message", e)
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
@@ -204,6 +230,9 @@ object CoreServiceManager {
         KianNetFreeQuotaManager.stop()
         connectionTestScope.coroutineContext.cancelChildren()
         val service = getService() ?: return false
+        runBlocking(Dispatchers.IO) {
+            KianNetFreeQuotaManager.stopRemote(service)
+        }
 
         networkMonitor?.unregister()
         networkMonitor = null
