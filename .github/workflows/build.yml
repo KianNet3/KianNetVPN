@@ -81,7 +81,8 @@ jobs:
             echo "ORG_GRADLE_PROJECT_KIANNET_KEY_PASSWORD=$KIANNET_KEY_PASSWORD" >> "$GITHUB_ENV"
             echo "Stable KianNet signing key configured."
           else
-            echo "WARNING: stable signing secrets are not configured; reinstall identity may change between builds."
+            echo "::error::Stable KianNet signing secrets are required. Add KIANNET_KEYSTORE_BASE64, KIANNET_STORE_PASSWORD, KIANNET_KEY_ALIAS and KIANNET_KEY_PASSWORD before building an APK."
+            exit 1
           fi
 
       - name: Build KianNet APK
