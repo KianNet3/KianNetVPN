@@ -319,6 +319,12 @@ fun MainScreen(
                                 ) {
                                     Text("دریافت و افزودن کانفیگ‌ها")
                                 }
+                                Button(
+                                    onClick = { onAction(MainAction.FindBestKianNetServer) },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                                ) {
+                                    Text("پیدا کردن بهترین سرور با تست پینگ")
+                                }
                             }
                         )
                     }
