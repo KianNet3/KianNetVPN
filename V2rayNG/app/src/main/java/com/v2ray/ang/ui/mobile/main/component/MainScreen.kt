@@ -82,12 +82,18 @@ fun MainScreen(
 
     LaunchedEffect(isRunning, selectedGuid) {
         val guid = selectedGuid
-        if (!isRunning || guid.isNullOrBlank() ||
+        if (guid.isNullOrBlank() ||
             !MmkvManager.isKianNetFreeServer(guid) ||
             !KianNetFreeQuotaManager.isEnabled()
         ) {
             KianNetFreeQuotaManager.stop()
             freeQuotaRemainingMs = null
+            return@LaunchedEffect
+        }
+
+        if (!isRunning) {
+            KianNetFreeQuotaManager.stop()
+            freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
             return@LaunchedEffect
         }
 
