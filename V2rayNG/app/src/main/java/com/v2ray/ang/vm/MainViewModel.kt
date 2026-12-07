@@ -454,6 +454,8 @@ class MainViewModel(
             is MainAction.ImportManually,
             MainAction.RestartService,
             MainAction.LocateSelectedServer,
+            MainAction.OpenReferralBot,
+            MainAction.OpenKianNetSupport,
             is MainAction.EditServer -> {
                 // Handled by Activity via its onAction lambda
             }
