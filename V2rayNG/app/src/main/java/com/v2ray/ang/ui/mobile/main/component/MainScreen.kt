@@ -325,6 +325,18 @@ fun MainScreen(
                                 ) {
                                     Text("پیدا کردن بهترین سرور با تست پینگ")
                                 }
+                                Button(
+                                    onClick = { onAction(MainAction.OpenReferralBot) },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                                ) {
+                                    Text("دعوت دوستان و دریافت امتیاز")
+                                }
+                                Button(
+                                    onClick = { onAction(MainAction.OpenKianNetSupport) },
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+                                ) {
+                                    Text("گزارش مشکل و ارتباط با پشتیبانی")
+                                }
                             }
                         )
                     }
