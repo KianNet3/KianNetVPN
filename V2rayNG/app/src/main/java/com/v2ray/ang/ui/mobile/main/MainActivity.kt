@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
@@ -252,6 +253,12 @@ open class MainActivity : HelperBaseComponentActivity() {
                         return@runOnUiThread
                     }
 
+                    KianNetFreeQuotaManager.configure(
+                        enabled = policy.optBoolean("freeQuotaEnabled", true),
+                        totalMinutes = policy.optInt("freeQuotaTotalMinutes", 70),
+                        firstSessionMinutes = policy.optInt("freeQuotaFirstSessionMinutes", 40)
+                    )
+
                     val message = policy.optString(
                         "message",
                         "این سرویس موقتاً در دسترس نیست"
@@ -294,6 +301,11 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun startV2RayNow() {
         if (mainViewModel.uiState.value.selectedGuid.isNullOrEmpty()) {
             toast(R.string.title_file_chooser)
+            return
+        }
+        val selectedGuid = mainViewModel.uiState.value.selectedGuid
+        if (!selectedGuid.isNullOrBlank() && !KianNetFreeQuotaManager.canStart(selectedGuid)) {
+            toast("سهمیه روزانه پوشه رایگان KianNet تمام شده است")
             return
         }
 
