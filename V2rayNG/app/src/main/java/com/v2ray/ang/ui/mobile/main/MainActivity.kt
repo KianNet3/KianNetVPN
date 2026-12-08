@@ -37,6 +37,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -86,9 +87,15 @@ private data class RemoteAnnouncement(
     val updatedAt: String
 )
 
+private data class RemoteUpdateRequirement(
+    val latestVersionName: String,
+    val updateUrl: String
+)
+
 open class MainActivity : HelperBaseComponentActivity() {
     private val remoteAdState = mutableStateOf<RemoteAd?>(null)
     private val remoteAnnouncementState = mutableStateOf<RemoteAnnouncement?>(null)
+    private val remoteUpdateState = mutableStateOf<RemoteUpdateRequirement?>(null)
 
     private val policyClient = OkHttpClient.Builder()
         .callTimeout(8, TimeUnit.SECONDS)
@@ -159,6 +166,18 @@ open class MainActivity : HelperBaseComponentActivity() {
                 confirmButton = {
                     Button(onClick = { dismissRemoteAnnouncement(announcement) }) {
                         Text("متوجه شدم")
+                    }
+                }
+            )
+        }
+        remoteUpdateState.value?.let { update ->
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text("به‌روزرسانی ضروری KianNet") },
+                text = { Text("برای ادامه استفاده، نسخه ${update.latestVersionName} را نصب کن.") },
+                confirmButton = {
+                    Button(onClick = { Utils.openUri(this@MainActivity, update.updateUrl) }) {
+                        Text("دریافت نسخه جدید")
                     }
                 }
             )
@@ -318,6 +337,20 @@ open class MainActivity : HelperBaseComponentActivity() {
                     if (policy == null) {
                         toast("دریافت تنظیمات ناموفق بود؛ اتصال ادامه می‌یابد")
                         startV2RayNow()
+                        return@runOnUiThread
+                    }
+
+                    val minimumVersionCode = policy.optInt("minVersionCode", 0)
+                    if (minimumVersionCode > 0 && BuildConfig.VERSION_CODE < minimumVersionCode) {
+                        val updateUrl = policy.optString("updateUrl", "").trim()
+                        if (updateUrl.startsWith("https://", ignoreCase = true)) {
+                            remoteUpdateState.value = RemoteUpdateRequirement(
+                                latestVersionName = policy.optString("latestVersionName", "نسخه جدید"),
+                                updateUrl = updateUrl
+                            )
+                        } else {
+                            toast("نسخه جدید KianNet اجباری است، اما لینک دریافت در پنل تنظیم نشده است")
+                        }
                         return@runOnUiThread
                     }
 
