@@ -216,6 +216,17 @@ object KianNetFreeQuotaManager {
         return request("/v1/register", "POST", payload = payload)
     }
 
+    fun refreshRemoteStatus(context: Context) {
+        appContext = context.applicationContext
+        remoteScope.launch {
+            val device = identity(context)
+            val registration = registerDevice(device) ?: return@launch
+            if (!registration.optBoolean("registered", false)) return@launch
+            val status = request("/v1/status", "GET", device) ?: return@launch
+            updateServerRemaining(status)
+        }
+    }
+
     fun startRemote(context: Context, guid: String): RemoteStartResult {
         if (!MmkvManager.isKianNetFreeServer(guid)) return RemoteStartResult(true)
         if (!isEnabled()) return RemoteStartResult(false, "سهمیه پوشه رایگان غیرفعال است")
