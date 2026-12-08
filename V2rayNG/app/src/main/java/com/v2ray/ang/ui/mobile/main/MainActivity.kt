@@ -227,6 +227,9 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun handleFabAction() {
         if (mainViewModel.uiState.value.isRunning) {
+            // Freeze the free-folder UI timer immediately when the user taps disconnect.
+            // The daemon closes the authoritative server session in CoreServiceManager.
+            KianNetFreeQuotaManager.stop()
             LauncherManager.stopService(this)
         } else {
             requestServiceStart()
