@@ -444,8 +444,8 @@ fun MainScreen(
                                     )
                                     drawLine(
                                         color = connectionColor,
-                                        start = Offset(size.width / 2f, size.height * 0.08f),
-                                        end = Offset(size.width / 2f, size.height * 0.38f),
+                                        start = Offset(size.width / 2f, size.height * 0.04f),
+                                        end = Offset(size.width / 2f, size.height * 0.16f),
                                         strokeWidth = stroke,
                                         cap = StrokeCap.Round
                                     )
