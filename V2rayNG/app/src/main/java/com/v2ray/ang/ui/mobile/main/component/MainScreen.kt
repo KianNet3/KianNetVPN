@@ -85,7 +85,7 @@ fun MainScreen(
         if (isRunning) {
             while (true) {
                 mainViewModel.requestLivePing()
-                delay(10_000L)
+                delay(30_000L)
             }
         }
     }
