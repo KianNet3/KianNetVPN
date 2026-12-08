@@ -749,18 +749,49 @@ class MainViewModel(
         launchLoading {
             try {
                 val result = withContext(ioDispatcher) {
-                    val sourceUrl = URL("https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt")
-                    val connection = sourceUrl.openConnection().apply {
-                        connectTimeout = 15000
-                        readTimeout = 25000
-                        setRequestProperty("User-Agent", "KianNet-Android")
-                    }
-                    val configText = connection.getInputStream()
-                        .bufferedReader(Charsets.UTF_8)
-                        .use { it.readText() }
+                    // Import both public sources into one managed KianNet Free group.
+                    // Keep source remarks intact so country flags can be preserved by the UI.
+                    val sourceUrls = listOf(
+                        "https://raw.githubusercontent.com/A-K-6/v2ray_scrapper_repo/main/subscription.txt",
+                        "https://raw.githubusercontent.com/CNT-Cafe/Public-Configs/main/%E2%9C%A7%20Public%20Configs"
+                    )
+                    val configLines = linkedSetOf<String>()
 
+                    sourceUrls.forEach { source ->
+                        try {
+                            val connection = URL(source).openConnection().apply {
+                                connectTimeout = 15000
+                                readTimeout = 25000
+                                setRequestProperty("User-Agent", "KianNet-Android")
+                            }
+                            val sourceText = connection.getInputStream()
+                                .bufferedReader(Charsets.UTF_8)
+                                .use { it.readText() }
+
+                            sourceText.lineSequence()
+                                .map { it.trim() }
+                                .filter { line ->
+                                    line.startsWith("vless://", true) ||
+                                        line.startsWith("vmess://", true) ||
+                                        line.startsWith("trojan://", true) ||
+                                        line.startsWith("ss://", true) ||
+                                        line.startsWith("hysteria2://", true) ||
+                                        line.startsWith("hy2://", true) ||
+                                        line.startsWith("socks://", true)
+                                }
+                                .forEach { configLines.add(it) }
+                        } catch (sourceError: Exception) {
+                            LogUtil.e(
+                                AppConfig.TAG,
+                                "Failed to fetch one KianNet public source: $source",
+                                sourceError
+                            )
+                        }
+                    }
+
+                    val configText = configLines.joinToString("\n")
                     if (configText.isBlank()) {
-                        throw IllegalStateException("KianNet config list is empty")
+                        throw IllegalStateException("All KianNet public config sources are unavailable")
                     }
 
                     val targetGroupId = "KIANNET_FREE_CONFIGS"
