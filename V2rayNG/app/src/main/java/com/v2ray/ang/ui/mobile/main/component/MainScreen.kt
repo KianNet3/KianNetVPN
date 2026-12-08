@@ -152,7 +152,7 @@ fun MainScreen(
         try {
             while (true) {
                 freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
-                delay(1000L)
+                delay(250L)
             }
         } finally {
             KianNetFreeQuotaManager.stop()
@@ -464,7 +464,7 @@ fun MainScreen(
                                 )
                             }
                             freeQuotaRemainingMs?.let { remaining ->
-                                val seconds = remaining.coerceAtLeast(0L) / 1000L
+                                val seconds = (remaining.coerceAtLeast(0L) + 999L) / 1000L
                                 Text(
                                     "سهمیه رایگان: %02d:%02d".format(seconds / 60L, seconds % 60L),
                                     color = androidx.compose.ui.graphics.Color(0xFF35C98A)
