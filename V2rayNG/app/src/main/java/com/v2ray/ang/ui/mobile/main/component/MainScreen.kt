@@ -400,23 +400,25 @@ fun MainScreen(
                                     .clickable { onAction(MainAction.ToggleService) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Canvas(Modifier.size(64.dp)) {
-                                    val stroke = size.minDimension * 0.095f
-                                    drawLine(
-                                        color = connectionColor,
-                                        start = Offset(size.width / 2f, size.height * 0.08f),
-                                        end = Offset(size.width / 2f, size.height * 0.48f),
-                                        strokeWidth = stroke,
-                                        cap = StrokeCap.Round
-                                    )
+                                Canvas(Modifier.size(88.dp)) {
+                                    val stroke = size.minDimension * 0.10f
+                                    // Power symbol: open arc faces upward, with a clear gap
+                                    // between the raised center stem and the circular arc.
                                     drawArc(
                                         color = connectionColor,
-                                        startAngle = 135f,
+                                        startAngle = 45f,
                                         sweepAngle = 270f,
                                         useCenter = false,
                                         topLeft = Offset(size.width * 0.12f, size.height * 0.12f),
                                         size = androidx.compose.ui.geometry.Size(size.width * 0.76f, size.height * 0.76f),
                                         style = Stroke(width = stroke, cap = StrokeCap.Round)
+                                    )
+                                    drawLine(
+                                        color = connectionColor,
+                                        start = Offset(size.width / 2f, size.height * 0.08f),
+                                        end = Offset(size.width / 2f, size.height * 0.38f),
+                                        strokeWidth = stroke,
+                                        cap = StrokeCap.Round
                                     )
                                 }
                             }
