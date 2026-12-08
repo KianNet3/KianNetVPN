@@ -118,8 +118,10 @@ object KianNetFreeQuotaManager {
         if (!isEnabled()) return 0L
         val remote = serverRemainingMs
         if (remote != null) {
-            val elapsed = if (remoteSessionStarted) {
-                (SystemClock.elapsedRealtime() - serverUpdatedAtElapsed).coerceAtLeast(0L)
+            val elapsed = if (remoteSessionStarted || active) {
+                val anchor = serverUpdatedAtElapsed.takeIf { it > 0L }
+                    ?: SystemClock.elapsedRealtime()
+                (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L)
             } else 0L
             return (remote - elapsed).coerceAtLeast(0L)
         }
@@ -330,6 +332,12 @@ object KianNetFreeQuotaManager {
         synchronized(lock) {
             active = true
             callback = onLimitReached
+            // Keep the on-screen countdown moving from a monotonic clock even
+            // between server heartbeats or after a delayed UI recomposition.
+            if (serverUpdatedAtElapsed <= 0L) {
+                serverUpdatedAtElapsed = SystemClock.elapsedRealtime()
+            }
+            remoteSessionStarted = true
         }
         startHeartbeat(context, onLimitReached)
     }
