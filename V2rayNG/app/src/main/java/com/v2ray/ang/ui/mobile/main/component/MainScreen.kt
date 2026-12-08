@@ -52,6 +52,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.handler.KianNetAdminPolicy
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.handler.MmkvManager
@@ -95,6 +96,25 @@ fun MainScreen(
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
     val context = LocalContext.current
+    var adminPolicy by remember { mutableStateOf(KianNetAdminPolicy.current()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            KianNetAdminPolicy.refresh()?.let { policy ->
+                adminPolicy = policy
+                KianNetFreeQuotaManager.configure(
+                    policy.freeQuotaEnabled,
+                    policy.freeQuotaTotalMinutes,
+                    policy.freeQuotaFirstSessionMinutes
+                )
+                KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
+                    policy.freeConfigRefreshMinutes
+                )
+            }
+            delay(60_000L)
+        }
+    }
+
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(isRunning, selectedGuid) {
@@ -400,7 +420,13 @@ fun MainScreen(
                                     .clip(CircleShape)
                                     .background(connectionColor.copy(alpha = 0.13f))
                                     .border(3.dp, connectionColor, CircleShape)
-                                    .clickable { onAction(MainAction.ToggleService) },
+                                    .clickable {
+                                        if (!adminPolicy.connectionAllowed) {
+                                            mainViewModel.toastError(adminPolicy.message)
+                                        } else {
+                                            onAction(MainAction.ToggleService)
+                                        }
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Canvas(Modifier.size(88.dp)) {
@@ -445,10 +471,52 @@ fun MainScreen(
                                 )
                             }
                             Text(
-                                displayText,
-                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                if (!adminPolicy.connectionAllowed) {
+                                    when {
+                                        adminPolicy.maintenance -> "سرویس در حال تعمیر است"
+                                        adminPolicy.blocked -> "دسترسی سرویس موقتاً مسدود است"
+                                        else -> "سرویس توسط مدیریت غیرفعال شده است"
+                                    }
+                                } else adminPolicy.message,
+                                color = if (adminPolicy.connectionAllowed)
+                                    androidx.compose.ui.graphics.Color(0xFF35C98A)
+                                else androidx.compose.ui.graphics.Color(0xFFFF8500),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodySmall
                             )
+                            if (adminPolicy.adEnabled && adminPolicy.adText.isNotBlank()) {
+                                androidx.compose.material3.Surface(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
+                                    color = androidx.compose.ui.graphics.Color(0xFFFF8500).copy(alpha = 0.14f),
+                                    shape = androidx.compose.material3.MaterialTheme.shapes.medium
+                                ) {
+                                    Text(
+                                        adminPolicy.adText,
+                                        modifier = Modifier.padding(10.dp),
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                            if (adminPolicy.announcementEnabled &&
+                                (adminPolicy.announcementTitle.isNotBlank() || adminPolicy.announcementText.isNotBlank())
+                            ) {
+                                androidx.compose.material3.Surface(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
+                                    shape = androidx.compose.material3.MaterialTheme.shapes.medium
+                                ) {
+                                    Column(Modifier.padding(10.dp)) {
+                                        if (adminPolicy.announcementTitle.isNotBlank()) {
+                                            Text(
+                                                adminPolicy.announcementTitle,
+                                                style = androidx.compose.material3.MaterialTheme.typography.titleSmall
+                                            )
+                                        }
+                                        if (adminPolicy.announcementText.isNotBlank()) {
+                                            Text(adminPolicy.announcementText)
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 } else if (groups.isNotEmpty()) {
