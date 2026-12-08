@@ -315,53 +315,16 @@ object KianNetFreeQuotaManager {
     fun start(guid: String, onLimitReached: (Boolean) -> Unit) {
         if (!MmkvManager.isKianNetFreeServer(guid) || !isEnabled()) return
         val context = appContext
-        if (context != null) startHeartbeat(context, onLimitReached)
-
+        if (context == null || serverRemainingMs == null) return
         synchronized(lock) {
-            if (active) return
-            val current = usedLocked()
-            if (current >= totalLimitMs()) return
             active = true
-            baseUsed = current
-            startedAt = SystemClock.elapsedRealtime()
             callback = onLimitReached
-
-            val task = object : Runnable {
-                override fun run() {
-                    var reached: Boolean? = null
-                    var reachedCallback: ((Boolean) -> Unit)? = null
-                    synchronized(lock) {
-                        if (!active) return
-                        resetDayLocked()
-                        val elapsed = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L)
-                        val total = (baseUsed + elapsed).coerceAtMost(totalLimitMs())
-                        MmkvManager.encodeSettings(KEY_USED, total)
-                        val dailyLimit = totalLimitMs()
-                        val firstLimit = firstLimitMs()
-                        val limit = if (baseUsed < firstLimit) firstLimit else dailyLimit
-                        if (total >= limit) {
-                            MmkvManager.encodeSettings(KEY_USED, limit)
-                            reached = limit >= dailyLimit
-                            reachedCallback = callback
-                            stopLocked()
-                        } else handler.postDelayed(this, TICK_MS)
-                    }
-                    reached?.let { reachedCallback?.invoke(it) }
-                }
-            }
-            ticker = task
-            handler.postDelayed(task, TICK_MS)
         }
+        startHeartbeat(context, onLimitReached)
     }
 
     fun stop() {
         synchronized(lock) {
-            if (active) {
-                resetDayLocked()
-                val elapsed = (SystemClock.elapsedRealtime() - startedAt).coerceAtLeast(0L)
-                val total = (baseUsed + elapsed).coerceAtMost(totalLimitMs())
-                MmkvManager.encodeSettings(KEY_USED, total)
-            }
             stopLocked()
         }
     }
