@@ -85,8 +85,7 @@ jobs:
             echo "ORG_GRADLE_PROJECT_KIANNET_KEY_PASSWORD=$KIANNET_KEY_PASSWORD" >> "$GITHUB_ENV"
             echo "Stable KianNet signing key configured."
           else
-            echo "::error::Stable KianNet signing secrets are required. Add KIANNET_KEYSTORE_BASE64, KIANNET_STORE_PASSWORD, KIANNET_KEY_ALIAS and KIANNET_KEY_PASSWORD before building an APK."
-            exit 1
+            echo "::warning::Stable signing secrets are not configured. Building a test APK with the runner's default Android debug key. This APK is installable for testing, but future APK updates must use the same signing key."
           fi
 
       - name: Build KianNet APK
