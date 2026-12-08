@@ -754,15 +754,15 @@ class MainViewModel(
                     val sources = listOf(
                         KianNetSource(
                             "https://raw.githubusercontent.com/A-K-6/v2ray_scrapper_repo/main/subscription.txt",
-                            "⚪️"
+                            "[A]"
                         ),
                         KianNetSource(
                             "https://raw.githubusercontent.com/CNT-Cafe/Public-Configs/main/%E2%9C%A7%20Public%20Configs",
-                            "🟣"
+                            "[B]"
                         ),
                         KianNetSource(
                             "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt",
-                            "🔵"
+                            "[C]"
                         )
                     )
 
