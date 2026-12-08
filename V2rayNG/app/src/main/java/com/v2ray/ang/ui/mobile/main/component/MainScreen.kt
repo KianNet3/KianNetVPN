@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,6 +91,7 @@ fun MainScreen(
     }
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
+    val context = LocalContext.current
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(isRunning, selectedGuid) {
@@ -105,8 +107,11 @@ fun MainScreen(
 
         if (!isRunning) {
             KianNetFreeQuotaManager.stop()
-            freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
-            return@LaunchedEffect
+            KianNetFreeQuotaManager.refreshRemoteStatus(context)
+            while (true) {
+                freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
+                delay(1000L)
+            }
         }
 
         KianNetFreeQuotaManager.start(guid) { totalExhausted ->
