@@ -141,7 +141,7 @@ object KianNetFreeQuotaManager {
     private fun updateServerRemaining(result: JSONObject?) {
         if (result == null || result.has("_httpCode")) return
         if (result.has("remainingMs")) {
-            serverRemainingMs = result.optLong("remainingMs", 0L).coerceIn(0L, DEFAULT_TOTAL_MINUTES * 60_000L)
+            serverRemainingMs = result.optLong("remainingMs", 0L).coerceIn(0L, 1440L * 60_000L)
             serverUpdatedAtElapsed = SystemClock.elapsedRealtime()
         }
     }
