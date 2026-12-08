@@ -749,75 +749,124 @@ class MainViewModel(
         launchLoading {
             try {
                 val result = withContext(ioDispatcher) {
-                    // Import both public sources into one managed KianNet Free group.
-                    // Keep source remarks intact so country flags can be preserved by the UI.
-                    val sourceUrls = listOf(
-                        "https://raw.githubusercontent.com/A-K-6/v2ray_scrapper_repo/main/subscription.txt",
-                        "https://raw.githubusercontent.com/CNT-Cafe/Public-Configs/main/%E2%9C%A7%20Public%20Configs"
-                    )
-                    val configLines = linkedSetOf<String>()
+                    data class KianNetSource(val url: String, val marker: String)
 
-                    sourceUrls.forEach { source ->
-                        try {
-                            val connection = URL(source).openConnection().apply {
+                    val sources = listOf(
+                        KianNetSource(
+                            "https://raw.githubusercontent.com/A-K-6/v2ray_scrapper_repo/main/subscription.txt",
+                            "⚪️"
+                        ),
+                        KianNetSource(
+                            "https://raw.githubusercontent.com/CNT-Cafe/Public-Configs/main/%E2%9C%A7%20Public%20Configs",
+                            "🟣"
+                        ),
+                        KianNetSource(
+                            "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt",
+                            "🔵"
+                        )
+                    )
+
+                    val supportedSchemes = listOf(
+                        "vless://", "vmess://", "trojan://", "ss://",
+                        "hysteria2://", "hy2://", "socks://", "socks4://",
+                        "socks5://", "wireguard://", "masque://"
+                    )
+                    val seenLines = linkedSetOf<String>()
+                    val importedProfiles = mutableListOf<Pair<String, String>>()
+                    val targetGroupId = KIANET_FREE_GROUP_ID
+                    var hasImportedSource = false
+
+                    sources.forEach { source ->
+                        val sourceText = try {
+                            val connection = URL(source.url).openConnection().apply {
                                 connectTimeout = 15000
-                                readTimeout = 25000
+                                readTimeout = 30000
                                 setRequestProperty("User-Agent", "KianNet-Android")
                             }
-                            val sourceText = connection.getInputStream()
+                            connection.getInputStream()
                                 .bufferedReader(Charsets.UTF_8)
                                 .use { it.readText() }
-
-                            sourceText.lineSequence()
-                                .map { it.trim() }
-                                .filter { line ->
-                                    line.startsWith("vless://", true) ||
-                                        line.startsWith("vmess://", true) ||
-                                        line.startsWith("trojan://", true) ||
-                                        line.startsWith("ss://", true) ||
-                                        line.startsWith("hysteria2://", true) ||
-                                        line.startsWith("hy2://", true) ||
-                                        line.startsWith("socks://", true)
-                                }
-                                .forEach { configLines.add(it) }
                         } catch (sourceError: Exception) {
                             LogUtil.e(
                                 AppConfig.TAG,
-                                "Failed to fetch one KianNet public source: $source",
+                                "Failed to fetch KianNet source: ${source.url}",
                                 sourceError
                             )
+                            return@forEach
                         }
+
+                        val configLines = sourceText.lineSequence()
+                            .map { it.trim() }
+                            .filter { line ->
+                                supportedSchemes.any { scheme ->
+                                    line.startsWith(scheme, ignoreCase = true)
+                                }
+                            }
+                            .filter { line -> seenLines.add(line) }
+                            .toList()
+
+                        if (configLines.isEmpty()) return@forEach
+
+                        val beforeGuids = MmkvManager.decodeServerList(targetGroupId).toSet()
+                        val importResult = importBatchConfigFromText(
+                            configLines.joinToString("\n"),
+                            targetGroupId,
+                            hasImportedSource
+                        )
+
+                        if (importResult.first <= 0) {
+                            LogUtil.e(
+                                AppConfig.TAG,
+                                "No supported KianNet configs imported from: ${source.url}"
+                            )
+                            return@forEach
+                        }
+
+                        hasImportedSource = true
+                        val afterGuids = MmkvManager.decodeServerList(targetGroupId)
+                        afterGuids
+                            .filterNot { it in beforeGuids }
+                            .forEach { guid -> importedProfiles += guid to source.marker }
                     }
 
-                    val configText = configLines.joinToString("\n")
-                    if (configText.isBlank()) {
-                        throw IllegalStateException("All KianNet public config sources are unavailable")
+                    if (importedProfiles.isEmpty()) {
+                        throw IllegalStateException("No configs could be imported from KianNet sources")
                     }
 
-                    val targetGroupId = "KIANNET_FREE_CONFIGS"
                     val freeSubscription =
                         MmkvManager.decodeSubscription(targetGroupId) ?: SubscriptionItem()
                     freeSubscription.remarks = "KianNet Free"
                     MmkvManager.encodeSubscription(targetGroupId, freeSubscription)
 
-                    val importResult = importBatchConfigFromText(
-                        configText,
-                        targetGroupId,
-                        false
-                    )
-
-                    if (importResult.first > 0) {
-                        val freeGuids = MmkvManager.decodeServerList(targetGroupId)
-                        MmkvManager.replaceKianNetFreeServers(freeGuids)
+                    importedProfiles.forEachIndexed { index, (guid, marker) ->
+                        val profile = MmkvManager.decodeServerConfig(guid) ?: return@forEachIndexed
+                        val codePoints = profile.remarks.codePoints().toArray()
+                        var countryFlag = ""
+                        for (flagIndex in 0 until codePoints.size - 1) {
+                            val first = codePoints[flagIndex]
+                            val second = codePoints[flagIndex + 1]
+                            if (first in 0x1F1E6..0x1F1FF && second in 0x1F1E6..0x1F1FF) {
+                                countryFlag = String(Character.toChars(first)) +
+                                    String(Character.toChars(second))
+                                break
+                            }
+                        }
+                        val number = (index + 1).toString().padStart(3, '0')
+                        val flagSuffix = if (countryFlag.isNotBlank()) " $countryFlag" else ""
+                        profile.remarks = "$marker KianNet $number$flagSuffix"
+                        MmkvManager.encodeServerConfig(guid, profile)
                     }
-                    importResult
+
+                    val freeGuids = importedProfiles.map { it.first }
+                    MmkvManager.replaceKianNetFreeServers(freeGuids)
+                    freeGuids.size to 0
                 }
 
                 val (count, countSub) = result
                 if (count > 0 || countSub > 0) {
-                    setSelectedSubscriptionId("KIANNET_FREE_CONFIGS")
+                    setSelectedSubscriptionId(KIANET_FREE_GROUP_ID)
                     _uiState.update {
-                        it.copy(selectedGroupId = "KIANNET_FREE_CONFIGS")
+                        it.copy(selectedGroupId = KIANET_FREE_GROUP_ID)
                     }
                     if (count > 0) {
                         toast(getString(R.string.title_import_config_count, count))
