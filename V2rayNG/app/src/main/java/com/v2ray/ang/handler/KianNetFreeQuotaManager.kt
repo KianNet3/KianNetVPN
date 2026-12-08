@@ -1,5 +1,7 @@
 package com.v2ray.ang.handler
 
+import com.v2ray.ang.BuildConfig
+
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -194,6 +196,7 @@ object KianNetFreeQuotaManager {
     ): JSONObject? {
         return try {
             val builder = Request.Builder().url(API_BASE + path)
+            builder.header("X-KianNet-Version-Code", BuildConfig.VERSION_CODE.toString())
             device?.let {
                 builder.header("X-Device-Id", it.first)
                 builder.header("X-Device-Secret", it.second)
