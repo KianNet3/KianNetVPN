@@ -118,7 +118,10 @@ object KianNetFreeQuotaManager {
         if (!isEnabled()) return 0L
         val remote = serverRemainingMs
         if (remote != null) {
-            val elapsed = if (remoteSessionStarted || active) {
+            // The UI countdown advances only while the app reports an active
+            // VPN connection. Keep remoteSessionStarted separate so stopRemote()
+            // can still close the server-side session after the UI ticker stops.
+            val elapsed = if (active) {
                 val anchor = serverUpdatedAtElapsed.takeIf { it > 0L }
                     ?: SystemClock.elapsedRealtime()
                 (SystemClock.elapsedRealtime() - anchor).coerceAtLeast(0L)
