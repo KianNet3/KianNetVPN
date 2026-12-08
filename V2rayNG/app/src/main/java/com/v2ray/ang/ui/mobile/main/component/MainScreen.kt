@@ -24,6 +24,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +46,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -601,52 +604,66 @@ fun MainScreen(
                     )
                 }
 
-                DropdownMenu(
-                    expanded = showMoreMenu,
-                    onDismissRequest = {
-                        showMoreMenu = false
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(bottom = bottomBarHeight)
-                ) {
-                    MoreMenuContent(
-                        onSelected = { action ->
-                            showMoreMenu = false
+                if (showMoreMenu) {
+                    Dialog(
+                        onDismissRequest = { showMoreMenu = false },
+                        properties = DialogProperties(usePlatformDefaultWidth = false)
+                    ) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth(0.94f)
+                                .padding(vertical = 12.dp),
+                            shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
+                            tonalElevation = 8.dp
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                            ) {
+                                Text(
+                                    text = "همه گزینه‌ها",
+                                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(start = 8.dp, bottom = 4.dp)
+                                )
+                                MoreMenuContent(
+                                    onSelected = { action ->
+                                        showMoreMenu = false
 
-                            when (action) {
-                                MainMoreMenuAction.RestartService ->
-                                    onAction(MainAction.RestartService)
+                                        when (action) {
+                                            MainMoreMenuAction.RestartService ->
+                                                onAction(MainAction.RestartService)
 
-                                MainMoreMenuAction.DeleteAll ->
-                                    showDelAllConfirm = true
+                                            MainMoreMenuAction.DeleteAll ->
+                                                showDelAllConfirm = true
 
-                                MainMoreMenuAction.DeleteDuplicate ->
-                                    showDelDuplicateConfirm = true
+                                            MainMoreMenuAction.DeleteDuplicate ->
+                                                showDelDuplicateConfirm = true
 
-                                MainMoreMenuAction.DeleteInvalid ->
-                                    showDelInvalidConfirm = true
+                                            MainMoreMenuAction.DeleteInvalid ->
+                                                showDelInvalidConfirm = true
 
-                                MainMoreMenuAction.ExportAll ->
-                                    onAction(MainAction.ExportAll)
+                                            MainMoreMenuAction.ExportAll ->
+                                                onAction(MainAction.ExportAll)
 
-                                MainMoreMenuAction.LocateSelected ->
-                                    onAction(MainAction.LocateSelectedServer)
+                                            MainMoreMenuAction.LocateSelected ->
+                                                onAction(MainAction.LocateSelectedServer)
 
-                                MainMoreMenuAction.SortByTestResults ->
-                                    onAction(MainAction.SortByTestResults)
+                                            MainMoreMenuAction.SortByTestResults ->
+                                                onAction(MainAction.SortByTestResults)
 
-                                MainMoreMenuAction.TestAll ->
-                                    onAction(MainAction.TestAllServers)
+                                            MainMoreMenuAction.TestAll ->
+                                                onAction(MainAction.TestAllServers)
 
-                                MainMoreMenuAction.TestAllRealPing ->
-                                    onAction(MainAction.TestRealAllServers)
+                                            MainMoreMenuAction.TestAllRealPing ->
+                                                onAction(MainAction.TestRealAllServers)
 
-                                MainMoreMenuAction.UpdateSubscriptions ->
-                                    showUpdateSubDialog = true
+                                            MainMoreMenuAction.UpdateSubscriptions ->
+                                                showUpdateSubDialog = true
+                                        }
+                                    }
+                                )
                             }
                         }
-                    )
+                    }
                 }
             }
         }
