@@ -6,6 +6,7 @@ import android.os.SystemClock
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 object KianNetFreeQuotaManager {
     private const val KEY_DATE = "KIANET_FREE_QUOTA_DATE"
@@ -58,7 +59,9 @@ object KianNetFreeQuotaManager {
     }
 
     private fun today(): String =
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("Asia/Tehran")
+        }.format(Date())
 
     private fun resetDayLocked() {
         val date = today()
