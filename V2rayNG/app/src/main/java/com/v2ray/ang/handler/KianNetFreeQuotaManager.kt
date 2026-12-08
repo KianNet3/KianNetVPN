@@ -65,6 +65,8 @@ object KianNetFreeQuotaManager {
     private var heartbeatJob: Job? = null
     private var remoteSessionStarted = false
     private var appContext: Context? = null
+    @Volatile private var serverRemainingMs: Long? = null
+    @Volatile private var serverUpdatedAtElapsed: Long = 0L
 
     private fun totalLimitMs(): Long =
         MmkvManager.decodeSettingsLong(KEY_TOTAL_MINUTES, DEFAULT_TOTAL_MINUTES)
@@ -114,6 +116,13 @@ object KianNetFreeQuotaManager {
 
     fun remainingMs(): Long {
         if (!isEnabled()) return 0L
+        val remote = serverRemainingMs
+        if (remote != null) {
+            val elapsed = if (remoteSessionStarted) {
+                (SystemClock.elapsedRealtime() - serverUpdatedAtElapsed).coerceAtLeast(0L)
+            } else 0L
+            return (remote - elapsed).coerceAtLeast(0L)
+        }
         synchronized(lock) {
             val used = if (active) {
                 resetDayLocked()
@@ -121,6 +130,14 @@ object KianNetFreeQuotaManager {
                 (baseUsed + elapsed).coerceAtMost(totalLimitMs())
             } else usedLocked()
             return (totalLimitMs() - used).coerceAtLeast(0L)
+        }
+    }
+
+    private fun updateServerRemaining(result: JSONObject?) {
+        if (result == null || result.has("_httpCode")) return
+        if (result.has("remainingMs")) {
+            serverRemainingMs = result.optLong("remainingMs", 0L).coerceIn(0L, DEFAULT_TOTAL_MINUTES * 60_000L)
+            serverUpdatedAtElapsed = SystemClock.elapsedRealtime()
         }
     }
 
@@ -215,13 +232,24 @@ object KianNetFreeQuotaManager {
         if (registration.optInt("_httpCode") == 409) {
             return RemoteStartResult(false, "تأیید هویت این دستگاه ناموفق بود؛ اطلاعات برنامه را پاک نکنید")
         }
-        if (registration == null || !registration.optBoolean("registered", false)) {
+        if (!registration.optBoolean("registered", false)) {
             return RemoteStartResult(false, "ثبت امن دستگاه انجام نشد")
+        }
+
+        val status = request("/v1/status", "GET", device)
+            ?: return RemoteStartResult(false, "دریافت سهمیه از سرور ممکن نشد؛ اتصال رایگان فعلاً متوقف شد")
+        if (status.has("_httpCode")) {
+            return RemoteStartResult(false, "تأیید سهمیه دستگاه ناموفق بود")
+        }
+        updateServerRemaining(status)
+        if (status.optLong("remainingMs", 0L) <= 0L) {
+            return RemoteStartResult(false, "سهمیه روزانه پوشه رایگان KianNet تمام شده است")
         }
 
         val started = request("/v1/start", "POST", device, JSONObject())
             ?: return RemoteStartResult(false, "ارتباط با سرور سهمیه برقرار نشد")
         if (!started.optBoolean("started", false)) {
+            updateServerRemaining(started)
             val error = started.optString("error")
             val message = if (error == "daily_quota_exhausted") {
                 "سهمیه روزانه پوشه رایگان KianNet تمام شده است"
@@ -232,6 +260,7 @@ object KianNetFreeQuotaManager {
             }
             return RemoteStartResult(false, message)
         }
+        updateServerRemaining(started)
         synchronized(lock) { remoteSessionStarted = true }
         return RemoteStartResult(true)
     }
@@ -259,6 +288,7 @@ object KianNetFreeQuotaManager {
                     continue
                 }
                 failures = 0
+                updateServerRemaining(result)
                 if (result.optBoolean("limitReached", false)) {
                     val exhausted = result.optLong("remainingMs", 0L) <= 0L
                     handler.post { onLimitReached(exhausted) }
@@ -277,7 +307,8 @@ object KianNetFreeQuotaManager {
             wasStarted
         }
         if (shouldStop) {
-            request("/v1/stop", "POST", identity(context), JSONObject())
+            val stopped = request("/v1/stop", "POST", identity(context), JSONObject())
+            updateServerRemaining(stopped)
         }
     }
 
