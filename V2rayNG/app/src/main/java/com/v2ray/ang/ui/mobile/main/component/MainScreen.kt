@@ -435,7 +435,7 @@ fun MainScreen(
                                     // between the raised center stem and the circular arc.
                                     drawArc(
                                         color = connectionColor,
-                                        startAngle = 45f,
+                                        startAngle = 315f,
                                         sweepAngle = 270f,
                                         useCenter = false,
                                         topLeft = Offset(size.width * 0.12f, size.height * 0.12f),
