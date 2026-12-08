@@ -1,5 +1,8 @@
 package com.v2ray.ang.ui.mobile.main.component
 
+import android.content.Intent
+import android.net.Uri
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -421,7 +424,17 @@ fun MainScreen(
                                     .background(connectionColor.copy(alpha = 0.13f))
                                     .border(3.dp, connectionColor, CircleShape)
                                     .clickable {
-                                        if (!adminPolicy.connectionAllowed) {
+                                        if (adminPolicy.requiresUpdate) {
+                                            if (adminPolicy.updateUrl.isNotBlank()) {
+                                                context.startActivity(
+                                                    Intent(Intent.ACTION_VIEW, Uri.parse(adminPolicy.updateUrl))
+                                                )
+                                            } else {
+                                                mainViewModel.toastError(
+                                                    "برای اتصال، نسخه ${adminPolicy.latestVersionName} را نصب کنید"
+                                                )
+                                            }
+                                        } else if (!adminPolicy.connectionAllowed) {
                                             mainViewModel.toastError(adminPolicy.message)
                                         } else {
                                             onAction(MainAction.ToggleService)
