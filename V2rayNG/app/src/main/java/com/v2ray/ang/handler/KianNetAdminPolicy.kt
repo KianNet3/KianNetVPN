@@ -1,5 +1,7 @@
 package com.v2ray.ang.handler
 
+import com.v2ray.ang.BuildConfig
+
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -17,6 +19,9 @@ object KianNetAdminPolicy {
         val maintenance: Boolean = false,
         val blocked: Boolean = false,
         val message: String = "کیان‌نت فعال است و آماده اتصال می‌باشد",
+        val minVersionCode: Int = 0,
+        val latestVersionName: String = "2.4.5",
+        val updateUrl: String = "",
         val freeQuotaEnabled: Boolean = true,
         val freeQuotaTotalMinutes: Int = 70,
         val freeQuotaFirstSessionMinutes: Int = 40,
@@ -29,7 +34,9 @@ object KianNetAdminPolicy {
         val announcementTitle: String = "",
         val announcementText: String = ""
     ) {
-        val connectionAllowed: Boolean get() = enabled && !maintenance && !blocked
+        val requiresUpdate: Boolean get() = BuildConfig.VERSION_CODE < minVersionCode
+        val connectionAllowed: Boolean get() =
+            enabled && !maintenance && !blocked && !requiresUpdate
     }
 
     private const val POLICY_URL =
@@ -67,6 +74,9 @@ object KianNetAdminPolicy {
                     message = json.optString("message", "").ifBlank {
                         "وضعیت سرویس از پنل مدیریت دریافت شد"
                     },
+                    minVersionCode = json.optInt("minVersionCode", 0).coerceAtLeast(0),
+                    latestVersionName = json.optString("latestVersionName", "2.4.5"),
+                    updateUrl = json.optString("updateUrl", "").trim(),
                     freeQuotaEnabled = json.optBoolean("freeQuotaEnabled", true),
                     freeQuotaTotalMinutes = total,
                     freeQuotaFirstSessionMinutes = first,
