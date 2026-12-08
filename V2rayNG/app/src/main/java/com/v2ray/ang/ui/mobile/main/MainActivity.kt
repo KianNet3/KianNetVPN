@@ -1,5 +1,7 @@
 package com.v2ray.ang.ui.mobile.main
 
+import com.v2ray.ang.BuildConfig
+
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.OkHttpClient
@@ -336,6 +338,15 @@ open class MainActivity : HelperBaseComponentActivity() {
                     )
 
                     when {
+                        policy.optInt("minVersionCode", 0) > BuildConfig.VERSION_CODE -> {
+                            val updateUrl = policy.optString("updateUrl", "").trim()
+                            if (updateUrl.isNotBlank()) {
+                                Utils.openUri(this@MainActivity, updateUrl)
+                            } else {
+                                val latest = policy.optString("latestVersionName", "جدید")
+                                toast("برای اتصال، نسخه $latest را نصب کنید")
+                            }
+                        }
                         policy.optBoolean("blocked", false) -> toast(message)
                         policy.optBoolean("maintenance", false) -> toast(message)
                         !policy.optBoolean("enabled", true) -> toast(message)
