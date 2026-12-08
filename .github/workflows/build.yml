@@ -66,6 +66,10 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Compile app and run unit tests
+        working-directory: V2rayNG
+        run: ./gradlew :app:compilePlaystoreDebugKotlin :app:testPlaystoreDebugUnitTest --stacktrace
+
       - name: Configure stable KianNet signing (optional secrets)
         env:
           KIANNET_KEYSTORE_BASE64: ${{ secrets.KIANNET_KEYSTORE_BASE64 }}
