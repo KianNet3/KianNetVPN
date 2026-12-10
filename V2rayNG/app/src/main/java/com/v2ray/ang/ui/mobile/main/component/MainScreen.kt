@@ -78,6 +78,11 @@ fun MainScreen(
 
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
+    val connectedServerName = remember(selectedGuid) {
+        selectedGuid
+            ?.let { MmkvManager.decodeServerConfig(it)?.remarks }
+            ?.takeIf { it.isNotBlank() }
+    }
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(isRunning, selectedGuid) {
@@ -433,6 +438,30 @@ fun MainScreen(
                                 color = connectionColor,
                                 style = androidx.compose.material3.MaterialTheme.typography.titleMedium
                             )
+                            if (isRunning) {
+                                androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier
+                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                                        .background(
+                                            androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant
+                                                .copy(alpha = 0.55f)
+                                        )
+                                        .padding(horizontal = 18.dp, vertical = 10.dp)
+                                ) {
+                                    Text(
+                                        "کانفیگ متصل‌شده",
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall
+                                    )
+                                    Text(
+                                        connectedServerName ?: "نام کانفیگ در دسترس نیست",
+                                        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+                                        style = androidx.compose.material3.MaterialTheme.typography.titleSmall
+                                    )
+                                }
+                            }
                             if (isRunning && uiState.livePingMillis != null) {
                                 Text(
                                     "پینگ: ${uiState.livePingMillis} ms",
