@@ -105,8 +105,8 @@ class MainViewModel(
 ) : BaseViewModel(application) {
 
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
-    private val livePingRequestId = "KIANNET_LIVE_PING"
-    @Volatile private var livePingRequestPending = false
+    private var manualPingRequestId: String? = null
+    private var manualPingTargetGuid: String? = null
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
     private val preloadDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
 
@@ -253,21 +253,16 @@ class MainViewModel(
 
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
             is MainServiceEvent.MeasureDelayResult -> {
-                if (event.requestId == livePingRequestId) {
-                    livePingRequestPending = false
-                    if (!uiState.value.isRunning) return
-                    _uiState.update {
-                        it.copy(livePingMillis = event.result.delayMillis.takeIf { value -> value >= 0L })
-                    }
-                } else {
-                    if (!uiState.value.isRunning) return
-                    _uiState.update {
-                        it.copy(
-                            isTesting = false,
-                            status = MainStatus.ConnectionTest(event.result),
-                            livePingMillis = event.result.delayMillis.takeIf { value -> value >= 0L }
-                        )
-                    }
+                if (event.requestId != manualPingRequestId) return
+                if (!uiState.value.isRunning ||
+                    uiState.value.selectedGuid != manualPingTargetGuid
+                ) return
+                _uiState.update {
+                    it.copy(
+                        isTesting = false,
+                        status = MainStatus.ConnectionTest(event.result),
+                        livePingMillis = event.result.delayMillis.takeIf { value -> value >= 0L }
+                    )
                 }
             }
 
@@ -294,7 +289,16 @@ class MainViewModel(
             }
 
             is MainServiceEvent.MeasureDelayCancelled -> {
-                //if (testRequests.completeCurrent(event.requestId)) resetTestStatus()
+                if (event.requestId == manualPingRequestId) {
+                    manualPingRequestId = null
+                    manualPingTargetGuid = null
+                    _uiState.update {
+                        it.copy(
+                            isTesting = false,
+                            status = if (it.isRunning) MainStatus.Connected else MainStatus.Disconnected
+                        )
+                    }
+                }
             }
 
             is MainServiceEvent.MeasureConfigCancelled -> {
@@ -1007,7 +1011,16 @@ class MainViewModel(
 
     fun updateSelectedGuid(guid: String) {
         setSelectServer(guid)
-        _uiState.update { it.copy(selectedGuid = guid) }
+        manualPingRequestId = null
+        manualPingTargetGuid = null
+        _uiState.update {
+            it.copy(
+                selectedGuid = guid,
+                livePingMillis = null,
+                isTesting = false,
+                status = if (it.isRunning) MainStatus.Connected else MainStatus.Disconnected
+            )
+        }
     }
 
     fun refreshSelectedGuid() {
@@ -1140,18 +1153,21 @@ class MainViewModel(
         testResultFlushJob = null
         pendingTestResults.clear()
     }
-    fun requestLivePing() {
-        if (!uiState.value.isRunning || livePingRequestPending) return
-        livePingRequestPending = true
-        testCurrentServerRealPingService(livePingRequestId)
-    }
-
-
-
     fun testCurrentServerRealPing() {
-        if (!uiState.value.isRunning) return
-        _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }
-        testCurrentServerRealPingService("")
+        val selectedGuid = uiState.value.selectedGuid ?: return
+        if (!uiState.value.isRunning || uiState.value.isTesting) return
+
+        val requestId = java.util.UUID.randomUUID().toString()
+        manualPingRequestId = requestId
+        manualPingTargetGuid = selectedGuid
+        _uiState.update {
+            it.copy(
+                isTesting = true,
+                livePingMillis = null,
+                status = MainStatus.Testing
+            )
+        }
+        testCurrentServerRealPingService(requestId)
     }
 
     private fun onTestsFinished(requestId: String) {
@@ -1340,10 +1356,16 @@ class MainViewModel(
 
     private fun testCurrentServerRealPingService(requestId: String) {
         MessageHelper.sendMsg2ServiceForResult(app, AppConfig.MSG_MEASURE_DELAY, requestId) { handled ->
-            if (!handled) {
-            if (requestId == livePingRequestId) livePingRequestPending = false
-            viewModelScope.launch {
-                    _uiState.update { it.copy(isTesting = false) }
+            if (!handled && requestId == manualPingRequestId) {
+                manualPingRequestId = null
+                manualPingTargetGuid = null
+                viewModelScope.launch {
+                    _uiState.update {
+                        it.copy(
+                            isTesting = false,
+                            status = if (it.isRunning) MainStatus.Connected else MainStatus.Disconnected
+                        )
+                    }
                 }
             }
         }
