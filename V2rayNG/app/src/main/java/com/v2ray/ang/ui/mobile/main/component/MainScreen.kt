@@ -76,14 +76,6 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(isRunning) {
-        if (isRunning) {
-            while (true) {
-                mainViewModel.requestLivePing()
-                delay(10_000L)
-            }
-        }
-    }
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
@@ -382,16 +374,58 @@ fun MainScreen(
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
                             )
                             androidx.compose.foundation.layout.Spacer(Modifier.height(26.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(150.dp)
-                                    .clip(CircleShape)
-                                    .background(connectionColor.copy(alpha = 0.13f))
-                                    .border(3.dp, connectionColor, CircleShape)
-                                    .clickable { onAction(MainAction.ToggleService) },
-                                contentAlignment = Alignment.Center
+                            androidx.compose.foundation.layout.Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center
                             ) {
-                                Text("⏻", color = connectionColor, fontSize = 78.sp)
+                                Box(
+                                    modifier = Modifier
+                                        .size(150.dp)
+                                        .clip(CircleShape)
+                                        .background(connectionColor.copy(alpha = 0.13f))
+                                        .border(3.dp, connectionColor, CircleShape)
+                                        .clickable { onAction(MainAction.ToggleService) },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("⏻", color = connectionColor, fontSize = 78.sp)
+                                }
+                                androidx.compose.foundation.layout.Spacer(Modifier.width(14.dp))
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(62.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                androidx.compose.ui.graphics.Color(0xFF176B87)
+                                                    .copy(alpha = if (isRunning) 0.24f else 0.10f)
+                                            )
+                                            .border(
+                                                2.dp,
+                                                androidx.compose.ui.graphics.Color(0xFF29B6D1)
+                                                    .copy(alpha = if (isRunning) 1f else 0.35f),
+                                                CircleShape
+                                            )
+                                            .clickable(enabled = isRunning && !uiState.isTesting) {
+                                                onAction(MainAction.TestCurrentServer)
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            if (uiState.isTesting) "…" else "⌁",
+                                            color = androidx.compose.ui.graphics.Color(0xFF29B6D1),
+                                            fontSize = 30.sp
+                                        )
+                                    }
+                                    Text(
+                                        "پینگ",
+                                        color = if (isRunning) androidx.compose.ui.graphics.Color(0xFF29B6D1)
+                                        else androidx.compose.ui.graphics.Color.Gray,
+                                        style = androidx.compose.material3.MaterialTheme.typography.labelSmall
+                                    )
+                                }
                             }
                             androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                             Text(
