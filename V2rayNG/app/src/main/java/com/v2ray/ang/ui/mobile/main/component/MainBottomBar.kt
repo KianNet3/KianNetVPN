@@ -89,27 +89,6 @@ fun MainBottomBar(
             }
         }
 
-        if (selectedQuickTab == "home") {
-            // Shortcuts
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ShortcutTile(
-                    modifier = Modifier.weight(1f),
-                    icon = "🎁",
-                    title = "دعوت دوستان",
-                    onClick = { onAction(MainAction.OpenReferralBot) }
-                )
-                ShortcutTile(
-                    modifier = Modifier.weight(1f),
-                    icon = "💬",
-                    title = "پشتیبانی",
-                    onClick = { onAction(MainAction.OpenKianNetSupport) }
-                )
-            }
-        }
-
         // Bottom navigation
         Row(
             modifier = Modifier
