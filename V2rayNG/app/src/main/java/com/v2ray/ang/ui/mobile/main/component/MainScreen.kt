@@ -607,7 +607,6 @@ fun MainScreen(
                 livePingMillis = uiState.livePingMillis,
                     freeQuotaRemainingMs = freeQuotaRemainingMs,
                     isDarkTheme = isDarkTheme,
-                    onAction = onAction,
                     selectedQuickTab = selectedQuickTab,
                     onQuickTabSelected = { selectedQuickTab = it },
                     onSettingsClick = { onNavigate(MainDestination.Settings) },
