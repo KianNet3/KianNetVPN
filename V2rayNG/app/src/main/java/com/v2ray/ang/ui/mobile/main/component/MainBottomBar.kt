@@ -24,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.mobile.main.MainAction
 
 private val KianOrange = Color(0xFFFF8500)
 private val KianGreen = Color(0xFF35C98A)
@@ -40,7 +39,6 @@ fun MainBottomBar(
     livePingMillis: Long?,
     freeQuotaRemainingMs: Long?,
     isDarkTheme: Boolean,
-    onAction: (MainAction) -> Unit,
     selectedQuickTab: String,
     onQuickTabSelected: (String) -> Unit,
     onSettingsClick: () -> Unit,
@@ -134,24 +132,3 @@ fun MainBottomBar(
     }
 }
 
-@Composable
-private fun ShortcutTile(
-    modifier: Modifier = Modifier,
-    icon: String,
-    title: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(13.dp))
-            .background(KianPanel)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(icon, fontSize = 14.sp)
-        Spacer(Modifier.width(7.dp))
-        Text(title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
