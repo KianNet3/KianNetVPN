@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - master
+      - kian-release-2.4.6-test
 
 permissions:
   contents: read
