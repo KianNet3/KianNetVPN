@@ -396,19 +396,14 @@ fun MainScreen(
                             androidx.compose.foundation.layout.Spacer(Modifier.height(26.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(154.dp)
+                                    .size(150.dp)
                                     .clip(CircleShape)
-                                    .background(connectionColor.copy(alpha = 0.12f))
+                                    .background(connectionColor.copy(alpha = 0.13f))
                                     .border(3.dp, connectionColor, CircleShape)
                                     .clickable { onAction(MainAction.ToggleService) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_kian_power),
-                                    contentDescription = if (isRunning) "قطع اتصال" else "اتصال",
-                                    tint = connectionColor,
-                                    modifier = Modifier.size(88.dp)
-                                )
+                                Text("⏻", color = connectionColor, fontSize = 78.sp)
                             }
                             androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                             Text(
