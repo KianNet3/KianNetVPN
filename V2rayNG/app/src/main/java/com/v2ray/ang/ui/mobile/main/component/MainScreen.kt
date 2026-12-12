@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -56,6 +59,13 @@ import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import coil3.compose.AsyncImage
+import android.content.Intent
+import android.net.Uri
+
+// Set these source constants to publish a home-screen image ad without connecting an admin panel.
+private const val HOME_AD_IMAGE_URL = ""
+private const val HOME_AD_CLICK_URL = ""
 
 @Composable
 fun MainScreen(
@@ -536,6 +546,36 @@ fun MainScreen(
                             )
                         }
                     }
+                }
+
+                if (selectedQuickTab == "home" && HOME_AD_IMAGE_URL.isNotBlank()) {
+                    val context = LocalContext.current
+                    AsyncImage(
+                        model = HOME_AD_IMAGE_URL,
+                        contentDescription = "تبلیغ KianNet",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                bottom = bottomBarHeight + 12.dp
+                            )
+                            .fillMaxWidth()
+                            .height(82.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable {
+                                if (HOME_AD_CLICK_URL.startsWith("https://") ||
+                                    HOME_AD_CLICK_URL.startsWith("http://")
+                                ) {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(HOME_AD_CLICK_URL))
+                                        )
+                                    }
+                                }
+                            }
+                    )
                 }
 
                 MainBottomBar(
