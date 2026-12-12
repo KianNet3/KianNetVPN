@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ModalNavigationDrawer
@@ -44,9 +44,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.R
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.handler.MmkvManager
@@ -394,14 +396,19 @@ fun MainScreen(
                             androidx.compose.foundation.layout.Spacer(Modifier.height(26.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(150.dp)
+                                    .size(154.dp)
                                     .clip(CircleShape)
-                                    .background(connectionColor.copy(alpha = 0.13f))
+                                    .background(connectionColor.copy(alpha = 0.12f))
                                     .border(3.dp, connectionColor, CircleShape)
                                     .clickable { onAction(MainAction.ToggleService) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("⏻", color = connectionColor, fontSize = 78.sp)
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_kian_power),
+                                    contentDescription = if (isRunning) "قطع اتصال" else "اتصال",
+                                    tint = connectionColor,
+                                    modifier = Modifier.size(88.dp)
+                                )
                             }
                             androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                             Text(
