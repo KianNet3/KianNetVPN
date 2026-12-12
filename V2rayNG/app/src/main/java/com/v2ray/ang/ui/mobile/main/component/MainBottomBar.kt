@@ -89,27 +89,6 @@ fun MainBottomBar(
             }
         }
 
-        if (selectedQuickTab == "home") {
-            // Shortcuts
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ShortcutTile(
-                    modifier = Modifier.weight(1f),
-                    icon = "🎁",
-                    title = "دعوت دوستان",
-                    onClick = { onAction(MainAction.OpenReferralBot) }
-                )
-                ShortcutTile(
-                    modifier = Modifier.weight(1f),
-                    icon = "💬",
-                    title = "پشتیبانی",
-                    onClick = { onAction(MainAction.OpenKianNetSupport) }
-                )
-            }
-        }
-
         // Bottom navigation
         Row(
             modifier = Modifier
@@ -152,27 +131,5 @@ fun MainBottomBar(
                 Text("تنظیمات", color = KianMuted, fontSize = 9.sp)
             }
         }
-    }
-}
-
-@Composable
-private fun ShortcutTile(
-    modifier: Modifier = Modifier,
-    icon: String,
-    title: String,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(13.dp))
-            .background(KianPanel)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(icon, fontSize = 14.sp)
-        Spacer(Modifier.width(7.dp))
-        Text(title, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
