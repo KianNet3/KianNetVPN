@@ -135,12 +135,21 @@ object KianNetCloudClient {
 
     fun bootstrap(): JSONObject {
         val policy = request("/v1/policy", "GET")
+        // Apply every live quota/configuration value before exposing policy to the UI.
+        KianNetFreeQuotaManager.configure(
+            policy.optBoolean("freeQuotaEnabled", true),
+            policy.optInt("freeQuotaTotalMinutes", 70),
+            policy.optInt("freeQuotaFirstSessionMinutes", 40)
+        )
+        KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
+            policy.optInt("freeConfigRefreshMinutes", 30)
+        )
         val settings = JSONObject()
             .put("serviceEnabled", policy.optBoolean("enabled", true))
             .put("maintenance", policy.optBoolean("maintenance", false))
             .put("publicBlocked", policy.optBoolean("blocked", false))
             .put("publicMessage", policy.optString("message"))
-            .put("maintenanceMessage", policy.optString("message"))
+            .put("maintenanceMessage", policy.optString("maintenanceMessage").ifBlank { policy.optString("message") })
             .put("forceUpdate", policy.optBoolean("forceUpdate", false))
             .put("minimumVersion", policy.optString("minimumVersion", "2.4.6"))
             .put("updateUrl", policy.optString("updateUrl"))
