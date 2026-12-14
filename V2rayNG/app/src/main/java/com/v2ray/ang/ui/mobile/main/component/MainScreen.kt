@@ -142,9 +142,10 @@ fun MainScreen(
         }.getOrElse { "در دسترس نیست" }
     }
 
-    // The server remains authoritative. Poll it periodically, then interpolate the visible
-    // countdown locally between snapshots so the displayed timer never appears frozen.
-    LaunchedEffect(selectedGuid) {
+    // Server quota is the only source of truth. This effect fetches immediately on app
+    // launch, server selection, and every connect/disconnect transition (including reinstall).
+    // The UI ticker below never changes the quota; it only renders the latest server snapshot.
+    LaunchedEffect(selectedGuid, isRunning) {
         val guid = selectedGuid
         if (guid.isNullOrBlank() || !MmkvManager.isKianNetFreeServer(guid)) {
             freeQuotaRemainingMs = null
@@ -153,30 +154,44 @@ fun MainScreen(
             freeQuotaSyncElapsed = 0L
             return@LaunchedEffect
         }
+
         while (true) {
             runCatching {
                 withContext(Dispatchers.IO) { KianNetCloudClient.quotaStatus(context) }
             }.onSuccess { snapshot ->
-                freeQuotaServerRemainingMs = if (snapshot.enabled) snapshot.remainingMs.coerceAtLeast(0L) else null
-                freeQuotaRemainingMs = freeQuotaServerRemainingMs
+                val serverRemaining = if (snapshot.enabled) {
+                    snapshot.remainingMs.coerceAtLeast(0L)
+                } else {
+                    null
+                }
+                freeQuotaServerRemainingMs = serverRemaining
+                freeQuotaRemainingMs = serverRemaining
                 freeQuotaServerActive = snapshot.active
                 freeQuotaSyncElapsed = android.os.SystemClock.elapsedRealtime()
             }
-            delay(15_000L)
+            // Reconcile with the server regularly; reconnecting never waits for this interval
+            // because isRunning is a key and the first request above is immediate.
+            delay(5_000L)
         }
     }
 
+    // A separate display-only ticker sits over the server timer. It derives every frame from
+    // the immutable server snapshot + monotonic elapsedRealtime, never from the previous tick.
+    // That prevents accumulated drift and makes process restarts/reinstalls rehydrate from server.
     LaunchedEffect(isRunning, selectedGuid, freeQuotaServerActive, freeQuotaServerRemainingMs, freeQuotaSyncElapsed) {
         val guid = selectedGuid
         if (!isRunning || !freeQuotaServerActive || guid.isNullOrBlank() ||
             !MmkvManager.isKianNetFreeServer(guid)) return@LaunchedEffect
-        val base = freeQuotaServerRemainingMs ?: return@LaunchedEffect
-        val syncedAt = freeQuotaSyncElapsed
+
+        val serverSnapshotMs = freeQuotaServerRemainingMs ?: return@LaunchedEffect
+        val snapshotElapsedRealtime = freeQuotaSyncElapsed
         while (true) {
-            val elapsed = (android.os.SystemClock.elapsedRealtime() - syncedAt).coerceAtLeast(0L)
-            freeQuotaRemainingMs = (base - elapsed).coerceAtLeast(0L)
-            // Align each update to the next monotonic whole-second boundary; no cumulative drift.
-            val remainder = android.os.SystemClock.elapsedRealtime() % 1_000L
+            val now = android.os.SystemClock.elapsedRealtime()
+            val elapsedSinceSnapshot = (now - snapshotElapsedRealtime).coerceAtLeast(0L)
+            freeQuotaRemainingMs = (serverSnapshotMs - elapsedSinceSnapshot).coerceAtLeast(0L)
+
+            // Wake on the next whole-second boundary using the monotonic clock.
+            val remainder = now % 1_000L
             delay(if (remainder == 0L) 1L else 1_000L - remainder)
         }
     }
