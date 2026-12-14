@@ -111,16 +111,14 @@ object KianNetCloudClient {
     }
 
     private fun auth(context: Context): Pair<String, String> {
-        // Android Auto Backup can restore MMKV after reinstall. Reuse that enrolled
-        // server identity first so the restored device keeps its exact server quota.
+        // Android ID is stable across ordinary uninstall/reinstall for the same app signing identity.
+        // Verify restored backup credentials against this handset so a copied backup cannot clone a device.
+        val (id, secret) = identity(context)
         val restoredId = MmkvManager.decodeSettingsString(DEVICE_KEY).orEmpty().trim()
         val restoredSecret = MmkvManager.decodeSettingsString(TOKEN_KEY).orEmpty().trim()
-        if (restoredId.isNotBlank() && restoredSecret.isNotBlank()) {
-            return restoredId to restoredSecret
-        }
+        if (restoredId == id && restoredSecret == secret) return id to secret
 
-        // First install (or no Android backup available): enroll using Android ID.
-        val (id, secret) = identity(context)
+        // First install, cleared app data, or factory reset: enroll this handset's derived identity.
         val registered = request(
             "/v1/register",
             "POST",
