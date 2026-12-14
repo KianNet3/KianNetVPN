@@ -165,19 +165,9 @@ fun MainScreen(
                     null
                 }
                 val syncNow = android.os.SystemClock.elapsedRealtime()
-                val previousRemaining = freeQuotaServerRemainingMs
-                val previousSync = freeQuotaSyncElapsed
-                val locallyProjected = if (freeQuotaServerActive && previousRemaining != null && previousSync > 0L) {
-                    (previousRemaining - (syncNow - previousSync).coerceAtLeast(0L)).coerceAtLeast(0L)
-                } else {
-                    null
-                }
-                // While a session is active, never let a delayed/stale response add time back.
-                val reconciledRemaining = if (snapshot.active && serverRemaining != null && locallyProjected != null) {
-                    minOf(serverRemaining, locallyProjected)
-                } else {
-                    serverRemaining
-                }
+                // The server is authoritative. Accept quota increases and daily resets
+                // immediately; the local ticker projects this fresh snapshot between polls.
+                val reconciledRemaining = serverRemaining
                 freeQuotaServerRemainingMs = reconciledRemaining
                 freeQuotaRemainingMs = reconciledRemaining
                 freeQuotaServerActive = snapshot.active
