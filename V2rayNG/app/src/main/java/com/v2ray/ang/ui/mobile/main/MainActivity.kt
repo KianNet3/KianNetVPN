@@ -347,7 +347,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                         remoteAnnouncementState.value = RemoteAnnouncement(
                             "وضعیت سرویس KianNet",
                             listOf(maintenanceMessage, publicMessage).filter { it.isNotBlank() }
-                                .joinToString("\\n\\n").ifBlank {
+                                .joinToString("\n\n").ifBlank {
                                     if (maintenance) "سرویس در حال تعمیر است." else "سرویس موقتاً غیرفعال است."
                                 },
                             data.optString("serverTime")
@@ -378,7 +378,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                                 homeAd = RemoteAd(
                                     ad.optInt("id"),
                                     listOf(ad.optString("title"), ad.optString("body"))
-                                        .filter { it.isNotBlank() }.joinToString("\\n"),
+                                        .filter { it.isNotBlank() }.joinToString("\n"),
                                     ad.optString("image_url"),
                                     5,
                                     ad.optInt("repeat_minutes", 0).coerceAtLeast(0)
