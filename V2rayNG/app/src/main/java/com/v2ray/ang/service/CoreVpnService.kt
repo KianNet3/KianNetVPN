@@ -367,6 +367,7 @@ class CoreVpnService : VpnService(), ServiceControl {
             }
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "KianNet cloud quota could not be started", e)
+            toast(e.message ?: "سهمیه ابری KianNet قابل بررسی نیست.")
             false
         }
     }
