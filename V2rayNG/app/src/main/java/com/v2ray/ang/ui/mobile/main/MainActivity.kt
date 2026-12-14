@@ -281,10 +281,21 @@ open class MainActivity : HelperBaseComponentActivity() {
             toast(R.string.title_file_chooser)
             return
         }
-        if (homeAd != null) {
-            remoteAdState.value = homeAd
+        homeAd?.let { ad ->
             homeAd = null
-            return
+            val key = "KIANNET_AD_LAST_SHOWN_${ad.id}"
+            val lastShown = MmkvManager.decodeSettingsLong(key, 0L)
+            val now = System.currentTimeMillis()
+            val due = if (ad.repeatMinutes > 0) {
+                lastShown == 0L || now - lastShown >= ad.repeatMinutes * 60_000L
+            } else {
+                lastShown == 0L
+            }
+            if (due) {
+                MmkvManager.encodeSettings(key, now)
+                remoteAdState.value = ad
+                return
+            }
         }
         if (MmkvManager.isKianNetFreeServer(selectedGuid)) {
             if (!KianNetCloudClient.isConfigured()) {
@@ -365,10 +376,12 @@ open class MainActivity : HelperBaseComponentActivity() {
                             val ad = ads.optJSONObject(i) ?: continue
                             if (ad.optString("placement") == "home") {
                                 homeAd = RemoteAd(
+                                    ad.optInt("id"),
                                     listOf(ad.optString("title"), ad.optString("body"))
                                         .filter { it.isNotBlank() }.joinToString("\\n"),
                                     ad.optString("image_url"),
-                                    5
+                                    5,
+                                    ad.optInt("repeat_minutes", 0).coerceAtLeast(0)
                                 )
                                 break
                             }
