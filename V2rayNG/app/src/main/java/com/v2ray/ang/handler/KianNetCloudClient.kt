@@ -54,7 +54,6 @@ object KianNetCloudClient {
     private fun androidId(context: Context): String {
         val id = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
         check(!id.isNullOrBlank()) { "شناسه امن دستگاه در دسترس نیست." }
-        MmkvManager.encodeSettings(DEVICE_KEY, id)
         return id
     }
 
@@ -94,6 +93,7 @@ object KianNetCloudClient {
         val token = data.optString("token")
         check(token.isNotBlank()) { "توکن دستگاه از سرور دریافت نشد." }
         MmkvManager.encodeSettings(TOKEN_KEY, token)
+        MmkvManager.encodeSettings(DEVICE_KEY, id)
         return id to token
     }
 
