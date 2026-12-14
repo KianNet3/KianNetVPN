@@ -30,6 +30,7 @@ object KianNetCloudClient {
     private const val API_URL_TIME_KEY = "KIANNET_CLOUD_API_URL_TIME"
     // Bootstrap configuration is hosted by the 2.4.6 admin panel; its apiUrl points to the shared admin/device API.
     private const val CONFIG_URL = "https://kiannet3.github.io/KianNet-Panel-2.4.6/api-config.json"
+    private const val POLICY_URL = "https://raw.githubusercontent.com/KianNet3/KianNet-Panel-2.4.6/main/policy-2.4.6.json"
     private const val API_VERSION_CODE = "769"
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
@@ -134,7 +135,20 @@ object KianNetCloudClient {
     }
 
     fun bootstrap(): JSONObject {
-        val policy = request("/v1/policy", "GET")
+        // Read maintenance, announcements and ad settings directly from the active
+        // panel policy. These UI controls must not disappear during a device-API outage.
+        // Quota enforcement itself still uses the authenticated API.
+        val policy = client.newCall(
+            Request.Builder().url(POLICY_URL)
+                .header("Cache-Control", "no-cache")
+                .get().build()
+        ).execute().use { response ->
+            check(response.isSuccessful) { "تنظیمات پنل KianNet دریافت نشد: HTTP ${response.code}" }
+            JSONObject(response.body?.string().orEmpty())
+        }
+        check(policy.optString("targetVersionName") == "2.4.6") {
+            "نسخه تنظیمات پنل با برنامه ۲.۴.۶ سازگار نیست."
+        }
         // Apply every live quota/configuration value before exposing policy to the UI.
         KianNetFreeQuotaManager.configure(
             policy.optBoolean("freeQuotaEnabled", true),
