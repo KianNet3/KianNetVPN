@@ -206,11 +206,26 @@ object KianNetCloudClient {
 
     fun startQuota(context: Context): KianNetQuotaSnapshot {
         val (id, secret) = auth(context)
-        val data = request("/v1/start", "POST", JSONObject(), id, secret)
+        val data = try {
+            request("/v1/start", "POST", JSONObject(), id, secret)
+        } catch (startError: Exception) {
+            // Older API deployments may reject a second start while this device already
+            // owns a live session. Recover that session through status instead of failing
+            // the VPN startup and leaving the user stuck on "already active".
+            val current = runCatching { quotaStatus(context) }.getOrNull()
+            if (current != null && current.active && current.remainingMs > 0L) {
+                return current
+            }
+            throw startError
+        }
         if (!data.optBoolean("started")) {
             when (data.optString("error")) {
                 "daily_quota_exhausted" -> error("سهمیه روزانه شما تمام شده است.")
-                "already_connected" -> error("اتصال سهمیه‌ای این دستگاه از قبل فعال است.")
+                "already_connected" -> {
+                    val current = runCatching { quotaStatus(context) }.getOrNull()
+                    if (current != null && current.active && current.remainingMs > 0L) return current
+                    error("نشست قبلی در سرور پیدا شد، اما وضعیت آن قابل بازیابی نیست. دوباره تلاش کن.")
+                }
                 else -> error("شروع سهمیه از سرور تأیید نشد.")
             }
         }
