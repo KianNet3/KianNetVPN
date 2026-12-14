@@ -1,11 +1,30 @@
 package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
@@ -71,15 +90,56 @@ fun ImportMenuContent(onAction: (MainAction) -> Unit) = AppDropdownMenuItems(
     onSelected = { onAction(it.action) }
 )
 
+private val MenuBlue = Color(0xFF168CFF)
+private val MenuPurple = Color(0xFF8050F5)
+private val MenuText = Color(0xFFE6E9FF)
+private val MenuTile = Color(0xFF111C35)
+
 @Composable
-fun MoreMenuContent(onSelected: (MainMoreMenuAction) -> Unit) =
-    CompositionLocalProvider(LocalContentColor provides Color(0xFFBFCBFF)) {
-        AppDropdownMenuItems(
-            items = MainMoreMenuAction.entries,
-            labelRes = { it.labelRes },
-            onSelected = onSelected
-        )
+fun MoreMenuContent(onSelected: (MainMoreMenuAction) -> Unit) {
+    Column(
+        modifier = Modifier
+            .heightIn(max = 560.dp)
+            .verticalScroll(rememberScrollState())
+            .background(Color(0xFF0A1020), RoundedCornerShape(16.dp))
+            .border(1.dp, MenuBlue.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        MainMoreMenuAction.entries.chunked(2).forEachIndexed { rowIndex, rowItems ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                rowItems.forEachIndexed { columnIndex, item ->
+                    val accent = if ((rowIndex + columnIndex) % 2 == 0) MenuBlue else MenuPurple
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 66.dp)
+                            .background(MenuTile, RoundedCornerShape(12.dp))
+                            .border(1.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(12.dp))
+                            .clickable { onSelected(item) }
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = stringResource(item.labelRes),
+                            color = MenuText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = 17.sp
+                        )
+                    }
+                }
+                if (rowItems.size == 1) {
+                    Column(modifier = Modifier.weight(1f)) {}
+                }
+            }
+        }
     }
+}
 
 @Composable
 fun ShareMethodDialog(
