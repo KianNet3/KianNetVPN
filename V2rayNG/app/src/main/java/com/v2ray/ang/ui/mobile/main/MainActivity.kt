@@ -263,6 +263,10 @@ open class MainActivity : HelperBaseComponentActivity() {
         }
     }
 
+    private fun dismissRemoteAnnouncement(announcement: RemoteAnnouncement) {
+        remoteAnnouncementState.value = null
+    }
+
     // 2.4.6 preview is intentionally independent from the 2.4.5 control panel.
     private fun startV2Ray() {
         startV2RayNow()
