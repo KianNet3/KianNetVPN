@@ -379,6 +379,10 @@ open class MainActivity : HelperBaseComponentActivity() {
                             else if (blocked) "دسترسی به سرویس KianNet از طرف مدیریت غیرفعال شده است."
                             else "سرویس KianNet موقتاً غیرفعال است."
                         }
+                    if (remoteConnectionBlocked && mainViewModel.uiState.value.isRunning) {
+                        LauncherManager.stopService(this@MainActivity)
+                        toast(remoteConnectionBlockMessage)
+                    }
                     if (maintenance || blocked || !serviceEnabled || publicMessage.isNotBlank()) {
                         remoteAnnouncementState.value = RemoteAnnouncement(
                             "وضعیت سرویس KianNet",
@@ -398,6 +402,8 @@ open class MainActivity : HelperBaseComponentActivity() {
                                 "https://github.com/KianNet3/KianNetVPN/releases"
                             }
                         )
+                    } else {
+                        remoteUpdateState.value = null
                     }
                     val broadcasts = data.optJSONArray("broadcasts")
                     if (broadcasts != null && broadcasts.length() > 0) {
@@ -409,6 +415,8 @@ open class MainActivity : HelperBaseComponentActivity() {
                                 ""
                             )
                         }
+                    } else {
+                        remoteAnnouncementState.value = null
                     }
                     val ads = data.optJSONArray("ads")
                     homeAd = null
