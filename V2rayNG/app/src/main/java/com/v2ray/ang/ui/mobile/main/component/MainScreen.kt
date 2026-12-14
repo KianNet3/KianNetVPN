@@ -118,6 +118,8 @@ fun MainScreen(
     val currentServerLabel = remember(selectedGuid) { formatKianNetServerLabel(selectedGuid) }
     var pingRequested by rememberSaveable { mutableStateOf(false) }
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
+    var freeQuotaSyncElapsed by remember { mutableStateOf(0L) }
+    var freeQuotaServerActive by remember { mutableStateOf(false) }
     var deviceCode by remember { mutableStateOf("در حال دریافت...") }
     val context = LocalContext.current
 
@@ -127,10 +129,14 @@ fun MainScreen(
         }.getOrElse { "در دسترس نیست" }
     }
 
-    LaunchedEffect(isRunning, selectedGuid) {
+    // The server remains authoritative. Poll it periodically, then interpolate the visible
+    // countdown locally between snapshots so the displayed timer never appears frozen.
+    LaunchedEffect(selectedGuid) {
         val guid = selectedGuid
         if (guid.isNullOrBlank() || !MmkvManager.isKianNetFreeServer(guid)) {
             freeQuotaRemainingMs = null
+            freeQuotaServerActive = false
+            freeQuotaSyncElapsed = 0L
             return@LaunchedEffect
         }
         while (true) {
@@ -138,8 +144,24 @@ fun MainScreen(
                 withContext(Dispatchers.IO) { KianNetCloudClient.quotaStatus(context) }
             }.onSuccess { snapshot ->
                 freeQuotaRemainingMs = if (snapshot.enabled) snapshot.remainingMs.coerceAtLeast(0L) else null
+                freeQuotaServerActive = snapshot.active
+                freeQuotaSyncElapsed = android.os.SystemClock.elapsedRealtime()
             }
-            delay(if (isRunning) 10_000L else 20_000L)
+            delay(15_000L)
+        }
+    }
+
+    LaunchedEffect(isRunning, selectedGuid, freeQuotaServerActive) {
+        val guid = selectedGuid
+        if (!isRunning || !freeQuotaServerActive || guid.isNullOrBlank() ||
+            !MmkvManager.isKianNetFreeServer(guid)) return@LaunchedEffect
+        while (true) {
+            val base = freeQuotaRemainingMs
+            if (base != null && freeQuotaSyncElapsed > 0L) {
+                val elapsed = (android.os.SystemClock.elapsedRealtime() - freeQuotaSyncElapsed).coerceAtLeast(0L)
+                freeQuotaRemainingMs = (base - elapsed).coerceAtLeast(0L)
+            }
+            delay(1000L)
         }
     }
     val doubleColumnDisplay = uiState.doubleColumnDisplay
