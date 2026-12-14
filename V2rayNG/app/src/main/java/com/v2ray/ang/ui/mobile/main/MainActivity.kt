@@ -310,7 +310,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                 runOnUiThread {
                     quotaCheckInProgress = false
                     result.onSuccess { quota ->
-                        if (quota.remainingMs <= 0L) {
+                        if (quota.enabled && quota.remainingMs <= 0L) {
                             toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
                         } else {
                             launchV2RayService()
