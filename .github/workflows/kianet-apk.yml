@@ -65,6 +65,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # Preserve the debug signing key between test builds so Android ID remains stable across updates.
+      - name: Restore stable test signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: kiannet-246-test-signing-key-v1
+
       - name: Build APK
         working-directory: V2rayNG
         run: |
