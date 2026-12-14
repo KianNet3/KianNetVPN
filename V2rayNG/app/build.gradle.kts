@@ -18,7 +18,7 @@ android {
         applicationId = "com.kiannet.vpn.preview"
         minSdk = 30
         targetSdk = 37
-        versionCode = 768
+        versionCode = 769
         versionName = "2.4.6"
         val apiBase = providers.gradleProperty("KIANNET_API_BASE_URL").orElse("").get()
             .replace("\\", "\\\\").replace("\"", "\\\"")
