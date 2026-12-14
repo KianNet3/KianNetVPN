@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.kiannet.vpn"
+        applicationId = "com.kiannet.vpn.preview"
         minSdk = 30
         targetSdk = 37
         versionCode = 768
