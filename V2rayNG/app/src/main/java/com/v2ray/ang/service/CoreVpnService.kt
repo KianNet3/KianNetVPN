@@ -39,6 +39,7 @@ class CoreVpnService : VpnService(), ServiceControl {
     private val isStartingLock = AtomicBoolean(false)
     private val mainHandler = Handler(Looper.getMainLooper())
     @Volatile private var cloudQuotaActive = false
+    @Volatile private var cloudQuotaSessionStarted = false
     @Volatile private var cloudQuotaThread: Thread? = null
 
     override fun onCreate() {
@@ -101,6 +102,7 @@ class CoreVpnService : VpnService(), ServiceControl {
                 val quotaResult = runCatching { KianNetCloudClient.startQuota(this) }
                 mainHandler.post {
                     quotaResult.onSuccess { quota ->
+                        cloudQuotaSessionStarted = true
                         if (quota.remainingMs <= 0L) {
                             toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
                             unlockStart()
@@ -389,10 +391,14 @@ class CoreVpnService : VpnService(), ServiceControl {
         cloudQuotaActive = false
         cloudQuotaThread?.interrupt()
         cloudQuotaThread = null
-        Thread { KianNetCloudClient.stopQuota(this) }.apply {
-            name = "KianNet-Quota-Stop"
-            isDaemon = true
-            start()
+        val shouldStopServerSession = cloudQuotaSessionStarted
+        cloudQuotaSessionStarted = false
+        if (shouldStopServerSession) {
+            Thread { KianNetCloudClient.stopQuota(this) }.apply {
+                name = "KianNet-Quota-Stop"
+                isDaemon = true
+                start()
+            }
         }
     }
 
