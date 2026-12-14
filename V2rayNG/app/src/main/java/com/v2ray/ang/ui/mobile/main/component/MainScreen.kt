@@ -185,7 +185,9 @@ fun MainScreen(
             }
             // Reconcile with the server regularly; reconnecting never waits for this interval
             // because isRunning is a key and the first request above is immediate.
-            delay(1_000L)
+            // Poll the server every 10 seconds; the on-device monotonic ticker below
+            // keeps the visible countdown updating every second without network jitter.
+            delay(10_000L)
         }
     }
 
@@ -204,9 +206,9 @@ fun MainScreen(
             val elapsedSinceSnapshot = (now - snapshotElapsedRealtime).coerceAtLeast(0L)
             freeQuotaRemainingMs = (serverSnapshotMs - elapsedSinceSnapshot).coerceAtLeast(0L)
 
-            // Refresh the visible countdown exactly once per second from the monotonic server snapshot.
-            // The server remains the source of truth; this ticker only renders elapsed time.
-            delay(1_000L)
+            // Align updates to whole-second boundaries. The displayed value is always
+            // recomputed from elapsedRealtime, so delayed frames never accumulate timer drift.
+            delay((1_000L - (now % 1_000L)).coerceAtLeast(1L))
         }
     }
     val doubleColumnDisplay = uiState.doubleColumnDisplay
