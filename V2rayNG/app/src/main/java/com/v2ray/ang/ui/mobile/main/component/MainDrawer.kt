@@ -92,19 +92,15 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                 ) {
                     val isDarkTheme = LocalDarkTheme.current
                     Image(
-                        painter = painterResource(R.drawable.kian_launcher_foreground),
+                        painter = painterResource(R.drawable.kian_launcher_foreground_v246),
                         contentDescription = null,
                         modifier = Modifier.size(120.dp),
-                        colorFilter = if (isDarkTheme) {
-                            ColorFilter.tint(Color.White, BlendMode.SrcIn)
-                        } else {
-                            null
-                        }
+                        colorFilter = null
                     )
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge,
-                        color = Color(0xFFFF8500)
+                        color = Color(0xFF8B5CF6)
                     )
                     Text(
                         text = "VPN CONNECTION",
