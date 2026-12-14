@@ -104,7 +104,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     private val cloudPolicyRefresh = object : Runnable {
         override fun run() {
             refreshCloudPolicy()
-            cloudPolicyHandler.postDelayed(this, 30_000L)
+            cloudPolicyHandler.postDelayed(this, 1_000L)
         }
     }
     private var homeAd: RemoteAd? = null
