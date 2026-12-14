@@ -156,16 +156,17 @@ object KianNetCloudClient {
         val broadcasts = JSONArray()
         if (policy.optBoolean("announcementEnabled", false)) {
             val message = policy.optString("announcementText")
-            if (message.isNotBlank()) broadcasts.put(JSONObject().put("message", message))
+            if (message.isNotBlank()) broadcasts.put(JSONObject().put("title", policy.optString("announcementTitle").ifBlank { "اطلاعیه KianNet" }).put("message", message))
         }
         val ads = JSONArray()
         if (policy.optBoolean("adEnabled", false)) {
             val body = policy.optString("adText")
             val image = policy.optString("adImageUrl")
             if (body.isNotBlank() || image.isNotBlank()) {
-                ads.put(JSONObject().put("id", 1).put("title", "KianNet")
+                ads.put(JSONObject().put("id", 1).put("title", policy.optString("adTitle").ifBlank { "KianNet" })
                     .put("body", body).put("image_url", image).put("placement", "home")
-                    .put("repeat_minutes", 0))
+                    .put("duration_seconds", policy.optInt("adDurationSeconds", 8))
+                    .put("repeat_minutes", policy.optInt("adRepeatMinutes", 0)))
             }
         }
         return JSONObject().put("settings", settings).put("broadcasts", broadcasts)
