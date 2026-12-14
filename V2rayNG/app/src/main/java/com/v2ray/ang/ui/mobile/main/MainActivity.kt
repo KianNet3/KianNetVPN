@@ -100,11 +100,13 @@ open class MainActivity : HelperBaseComponentActivity() {
     private val remoteAdState = mutableStateOf<RemoteAd?>(null)
     private val remoteAnnouncementState = mutableStateOf<RemoteAnnouncement?>(null)
     private val remoteUpdateState = mutableStateOf<RemoteUpdateRequirement?>(null)
+    @Volatile private var remoteConnectionBlocked = false
+    @Volatile private var remoteConnectionBlockMessage = "سرویس KianNet موقتاً در دسترس نیست."
     private val cloudPolicyHandler = Handler(Looper.getMainLooper())
     private val cloudPolicyRefresh = object : Runnable {
         override fun run() {
             refreshCloudPolicy()
-            cloudPolicyHandler.postDelayed(this, 1_000L)
+            cloudPolicyHandler.postDelayed(this, 15_000L)
         }
     }
     private var homeAd: RemoteAd? = null
@@ -299,6 +301,10 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun startV2RayNow() {
+        if (remoteConnectionBlocked) {
+            toast(remoteConnectionBlockMessage)
+            return
+        }
         val selectedGuid = mainViewModel.uiState.value.selectedGuid
         if (selectedGuid.isNullOrBlank()) {
             toast(R.string.title_file_chooser)
@@ -333,7 +339,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                     quotaCheckInProgress = false
                     result.onSuccess { quota ->
                         if (quota.enabled && quota.remainingMs <= 0L) {
-                            toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
+                            toast("سهمیه روزانه ${quota.dailyLimitMs / 60_000L} دقیقه‌ای تمام شده است.")
                         } else {
                             launchV2RayService()
                         }
@@ -366,6 +372,13 @@ open class MainActivity : HelperBaseComponentActivity() {
                     val serviceEnabled = settings.optBoolean("serviceEnabled", true)
                     val publicMessage = settings.optString("publicMessage")
                     val maintenanceMessage = settings.optString("maintenanceMessage")
+                    remoteConnectionBlocked = maintenance || blocked || !serviceEnabled
+                    remoteConnectionBlockMessage = listOf(maintenanceMessage, publicMessage)
+                        .filter { it.isNotBlank() }.joinToString(" | ").ifBlank {
+                            if (maintenance) "سرویس KianNet در حال تعمیر است."
+                            else if (blocked) "دسترسی به سرویس KianNet از طرف مدیریت غیرفعال شده است."
+                            else "سرویس KianNet موقتاً غیرفعال است."
+                        }
                     if (maintenance || blocked || !serviceEnabled || publicMessage.isNotBlank()) {
                         remoteAnnouncementState.value = RemoteAnnouncement(
                             "وضعیت سرویس KianNet",
@@ -394,6 +407,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                         }
                     }
                     val ads = data.optJSONArray("ads")
+                    homeAd = null
                     if (ads != null) {
                         for (i in 0 until ads.length()) {
                             val ad = ads.optJSONObject(i) ?: continue
@@ -403,7 +417,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                                     listOf(ad.optString("title"), ad.optString("body"))
                                         .filter { it.isNotBlank() }.joinToString("\n"),
                                     ad.optString("image_url"),
-                                    5,
+                                    ad.optInt("duration_seconds", 8).coerceIn(1, 120),
                                     ad.optInt("repeat_minutes", 0).coerceAtLeast(0)
                                 )
                                 break
