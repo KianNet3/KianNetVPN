@@ -105,6 +105,7 @@ class CoreVpnService : VpnService(), ServiceControl {
                         cloudQuotaSessionStarted = true
                         if (quota.remainingMs <= 0L) {
                             toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
+                            stopCloudQuota()
                             unlockStart()
                             stopSelf()
                             return@onSuccess
