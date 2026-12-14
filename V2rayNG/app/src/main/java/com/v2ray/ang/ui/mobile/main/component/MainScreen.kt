@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -409,14 +410,8 @@ fun MainScreen(
                             if (isRunning && currentServerLabel != null) {
                                 Text(
                                     currentServerLabel,
-                                    color = androidx.compose.ui.graphics.Color.White,
+                                    color = Color.White,
                                     style = androidx.compose.material3.MaterialTheme.typography.titleMedium
-                                )
-                            } else {
-                                Text(
-                                    "سرور انتخاب‌شده",
-                                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f),
-                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium
                                 )
                             }
                             androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
@@ -445,12 +440,11 @@ fun MainScreen(
                                     Icon(imageVector = Icons.Filled.PowerSettingsNew, contentDescription = "اتصال", tint = connectionColor, modifier = Modifier.size(86.dp))
                                 }
                             }
-                            androidx.compose.foundation.layout.Spacer(Modifier.height(34.dp))
                             Box(
                                 modifier = Modifier
-                                    .width(230.dp)
-                                    .height(30.dp),
-                                contentAlignment = Alignment.CenterEnd
+                                    .fillMaxSize()
+                                    .padding(end = 20.dp),
+                                contentAlignment = Alignment.BottomEnd
                             ) {
                                 androidx.compose.foundation.layout.Row(
                                     modifier = Modifier
@@ -462,11 +456,7 @@ fun MainScreen(
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        "Ping",
-                                        color = Color.White,
-                                        fontSize = 12.sp
-                                    )
+                                    Text("Ping", color = Color.White, fontSize = 12.sp)
                                     if (pingRequested) {
                                         androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
                                         Text(
@@ -477,7 +467,6 @@ fun MainScreen(
                                     }
                                 }
                             }
-                            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                             Text(
                                 if (isRunning) "اتصال برقرار است" else "برای اتصال لمس کنید",
                                 color = connectionColor,
