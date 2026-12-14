@@ -121,6 +121,18 @@ fun MainScreen(
     var freeQuotaServerRemainingMs by remember { mutableStateOf<Long?>(null) }
     var freeQuotaSyncElapsed by remember { mutableStateOf(0L) }
     var freeQuotaServerActive by remember { mutableStateOf(false) }
+    var connectionFlash by remember { mutableStateOf(false) }
+
+    // One green multi-branch lightning flash, exactly one second after VPN becomes active.
+    LaunchedEffect(isRunning) {
+        if (isRunning) {
+            connectionFlash = true
+            delay(1_000L)
+            connectionFlash = false
+        } else {
+            connectionFlash = false
+        }
+    }
     var deviceCode by remember { mutableStateOf("در حال دریافت...") }
     val context = LocalContext.current
 
@@ -154,17 +166,18 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(isRunning, selectedGuid, freeQuotaServerActive) {
+    LaunchedEffect(isRunning, selectedGuid, freeQuotaServerActive, freeQuotaServerRemainingMs, freeQuotaSyncElapsed) {
         val guid = selectedGuid
         if (!isRunning || !freeQuotaServerActive || guid.isNullOrBlank() ||
             !MmkvManager.isKianNetFreeServer(guid)) return@LaunchedEffect
+        val base = freeQuotaServerRemainingMs ?: return@LaunchedEffect
+        val syncedAt = freeQuotaSyncElapsed
         while (true) {
-            val base = freeQuotaServerRemainingMs
-            if (base != null && freeQuotaSyncElapsed > 0L) {
-                val elapsed = (android.os.SystemClock.elapsedRealtime() - freeQuotaSyncElapsed).coerceAtLeast(0L)
-                freeQuotaRemainingMs = (base - elapsed).coerceAtLeast(0L)
-            }
-            delay(1000L)
+            val elapsed = (android.os.SystemClock.elapsedRealtime() - syncedAt).coerceAtLeast(0L)
+            freeQuotaRemainingMs = (base - elapsed).coerceAtLeast(0L)
+            // Align each update to the next monotonic whole-second boundary; no cumulative drift.
+            val remainder = android.os.SystemClock.elapsedRealtime() % 1_000L
+            delay(if (remainder == 0L) 1L else 1_000L - remainder)
         }
     }
     val doubleColumnDisplay = uiState.doubleColumnDisplay
@@ -431,14 +444,14 @@ fun MainScreen(
                                 modifier = Modifier.size(230.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                ConnectionLightningOverlay(isActive = isConnecting)
+                                ConnectionLightningOverlay(isActive = connectionFlash)
                                 Box(
                                     modifier = Modifier
                                         .size(150.dp)
                                         .clip(CircleShape)
                                         .shadow(18.dp, CircleShape)
                                         .background(androidx.compose.ui.graphics.Color(0xFF101A2D), CircleShape)
-                                        .border(3.dp, connectionColor, CircleShape)
+                                        .border(3.dp, if (isRunning) Color(0xFF20D66B) else connectionColor, CircleShape)
                                         .clickable {
                                             if (isRunning) {
                                                 isConnecting = false
@@ -449,7 +462,7 @@ fun MainScreen(
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(imageVector = Icons.Filled.PowerSettingsNew, contentDescription = "اتصال", tint = connectionColor, modifier = Modifier.size(86.dp))
+                                    Icon(imageVector = Icons.Filled.PowerSettingsNew, contentDescription = "اتصال", tint = if (isRunning) Color(0xFF20D66B) else connectionColor, modifier = Modifier.size(86.dp))
                                 }
                             }
                             Box(
@@ -759,42 +772,42 @@ private fun ConnectionLightningOverlay(isActive: Boolean) {
     var pulse by remember { mutableIntStateOf(0) }
     LaunchedEffect(isActive) {
         if (isActive) {
-            while (true) {
-                pulse++
-                delay(240L)
-            }
+            pulse++
+            delay(1_000L)
         }
     }
-    val alpha = if (isActive) 0.95f else 0f
     Canvas(modifier = Modifier.fillMaxSize()) {
         if (!isActive) return@Canvas
         val random = Random(pulse * 7919 + 31)
         val centerX = size.width / 2f
-        val top = size.height * 0.02f
-        val bottom = size.height * 0.98f
-        val startX = centerX + random.nextFloat() * size.width * 0.62f - size.width * 0.31f
-        val segments = 9
-        val path = Path().apply {
-            moveTo(startX + random.nextFloat() * 24f - 12f, top)
-            for (i in 1..segments) {
-                val y = top + (bottom - top) * i / segments
-                val x = startX + random.nextFloat() * 76f - 38f
-                lineTo(x, y)
-            }
+        val centerY = size.height / 2f
+        val green = Color(0xFF20F078)
+        val core = Color(0xFFB8FFD1)
+        // Main jagged bolt with several distinct branches, drawn behind the power key.
+        val main = Path().apply {
+            moveTo(centerX - 5f, centerY - size.height * 0.48f)
+            lineTo(centerX + 13f, centerY - size.height * 0.16f)
+            lineTo(centerX - 2f, centerY - size.height * 0.10f)
+            lineTo(centerX + 10f, centerY + size.height * 0.12f)
+            lineTo(centerX - 12f, centerY + size.height * 0.48f)
         }
-        drawPath(path, Color(0xFF9B5CFF).copy(alpha = alpha * 0.22f), style = Stroke(width = 22f))
-        drawPath(path, Color(0xFF9B5CFF).copy(alpha = alpha * 0.78f), style = Stroke(width = 7f))
-        drawPath(path, Color(0xFFE9D7FF).copy(alpha = alpha), style = Stroke(width = 2.5f))
-        repeat(2) {
-            val y = top + random.nextFloat() * (bottom - top)
-            val x = centerX + random.nextFloat() * 60f - 30f
+        drawPath(main, green.copy(alpha = 0.28f), style = Stroke(width = 24f))
+        drawPath(main, green.copy(alpha = 0.95f), style = Stroke(width = 8f))
+        drawPath(main, core, style = Stroke(width = 2.5f))
+        val branches = listOf(
+            listOf(Offset(centerX + 4f, centerY - size.height * 0.25f), Offset(centerX + size.width * 0.30f, centerY - size.height * 0.39f), Offset(centerX + size.width * 0.43f, centerY - size.height * 0.35f)),
+            listOf(Offset(centerX + 2f, centerY - size.height * 0.02f), Offset(centerX - size.width * 0.30f, centerY - size.height * 0.13f), Offset(centerX - size.width * 0.43f, centerY - size.height * 0.08f)),
+            listOf(Offset(centerX + 5f, centerY + size.height * 0.18f), Offset(centerX + size.width * 0.29f, centerY + size.height * 0.31f), Offset(centerX + size.width * 0.42f, centerY + size.height * 0.27f)),
+            listOf(Offset(centerX - 3f, centerY + size.height * 0.03f), Offset(centerX - size.width * 0.28f, centerY + size.height * 0.18f), Offset(centerX - size.width * 0.41f, centerY + size.height * 0.15f))
+        )
+        branches.forEach { points ->
             val branch = Path().apply {
-                moveTo(x, y)
-                lineTo(x + random.nextFloat() * 36f - 18f, y + 18f)
-                lineTo(x + random.nextFloat() * 58f - 29f, y + 38f)
+                moveTo(points[0].x, points[0].y)
+                lineTo(points[1].x, points[1].y)
+                lineTo(points[2].x, points[2].y)
             }
-            drawPath(branch, Color(0xFF9B5CFF).copy(alpha = 0.55f), style = Stroke(width = 5f))
-            drawPath(branch, Color(0xFFE9D7FF).copy(alpha = 0.9f), style = Stroke(width = 1.8f))
+            drawPath(branch, green.copy(alpha = 0.85f), style = Stroke(width = 5f))
+            drawPath(branch, core, style = Stroke(width = 1.6f))
         }
     }
 }
