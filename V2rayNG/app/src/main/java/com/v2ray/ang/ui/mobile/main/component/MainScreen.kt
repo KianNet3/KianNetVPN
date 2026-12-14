@@ -442,9 +442,10 @@ fun MainScreen(
                             }
                             Box(
                                 modifier = Modifier
-                                    .fillMaxSize()
+                                    .width(230.dp)
+                                    .height(30.dp)
                                     .padding(end = 20.dp),
-                                contentAlignment = Alignment.BottomEnd
+                                contentAlignment = Alignment.CenterEnd
                             ) {
                                 androidx.compose.foundation.layout.Row(
                                     modifier = Modifier
