@@ -724,6 +724,9 @@ fun MainScreen(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .heightIn(max = 560.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF0B1020))
+                        .border(1.dp, Color(0xFF526BFF), RoundedCornerShape(14.dp))
                         .padding(bottom = bottomBarHeight)
                 ) {
                     MoreMenuContent(
