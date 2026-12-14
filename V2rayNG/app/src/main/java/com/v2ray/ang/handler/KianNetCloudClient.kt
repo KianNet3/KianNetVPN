@@ -61,6 +61,7 @@ object KianNetCloudClient {
     private fun request(path: String, method: String, body: JSONObject?, token: String? = null, id: String? = null): JSONObject {
         val builder = Request.Builder().url(baseUrl() + path)
             .header("Accept", "application/json")
+            .header("X-App-Version", BuildConfig.VERSION_NAME)
         if (token != null) builder.header("Authorization", "Bearer $token")
         if (id != null) builder.header("X-Android-ID", id)
         if (body != null) builder.header("Content-Type", "application/json")
