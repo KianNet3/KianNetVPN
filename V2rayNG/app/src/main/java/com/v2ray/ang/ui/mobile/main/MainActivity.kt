@@ -481,6 +481,13 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun setSelectServer(guid: String) {
         val selected = mainViewModel.uiState.value.selectedGuid
         if (guid != selected) {
+            val running = mainViewModel.uiState.value.isRunning
+            val quotaSensitive = MmkvManager.isKianNetFreeServer(guid) ||
+                (!selected.isNullOrBlank() && MmkvManager.isKianNetFreeServer(selected))
+            if (running && quotaSensitive) {
+                toast("برای تغییر کانفیگ رایگان، ابتدا اتصال را قطع کن.")
+                return
+            }
             mainViewModel.updateSelectedGuid(guid)
             LauncherManager.restartService(this)
         }
