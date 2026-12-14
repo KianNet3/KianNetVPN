@@ -624,6 +624,7 @@ fun MainScreen(
                     },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
+                        .heightIn(max = 560.dp)
                         .padding(bottom = bottomBarHeight)
                 ) {
                     MoreMenuContent(
