@@ -375,9 +375,9 @@ fun MainScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         val connectionColor = if (isRunning) {
-                            androidx.compose.ui.graphics.Color(0xFF35C98A)
+                            androidx.compose.ui.graphics.Color(0xFF4F9BFF)
                         } else {
-                            androidx.compose.ui.graphics.Color(0xFFFF8500)
+                            androidx.compose.ui.graphics.Color(0xFF8B5CF6)
                         }
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
