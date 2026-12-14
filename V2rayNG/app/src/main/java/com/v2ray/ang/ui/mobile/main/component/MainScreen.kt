@@ -100,7 +100,7 @@ fun MainScreen(
     }
     LaunchedEffect(isConnecting) {
         if (isConnecting) {
-            delay(30_000L)
+            delay(1_000L)
             isConnecting = false
         }
     }
