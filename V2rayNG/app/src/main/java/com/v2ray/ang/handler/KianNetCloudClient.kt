@@ -162,6 +162,11 @@ object KianNetCloudClient {
             .put("ads", ads).put("serverTime", System.currentTimeMillis().toString())
     }
 
+    fun deviceCode(context: Context): String = auth(context).first.let { id ->
+        val suffix = id.substringAfter('_', id).takeLast(12).uppercase()
+        "KN-$suffix"
+    }
+
     fun quotaStatus(context: Context): KianNetQuotaSnapshot {
         val (id, secret) = auth(context)
         val data = request("/v1/status", "GET", deviceId = id, deviceSecret = secret)
