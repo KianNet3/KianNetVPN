@@ -403,7 +403,11 @@ open class MainActivity : HelperBaseComponentActivity() {
                     if (broadcasts != null && broadcasts.length() > 0) {
                         val message = broadcasts.optJSONObject(0)?.optString("message").orEmpty()
                         if (message.isNotBlank()) {
-                            remoteAnnouncementState.value = RemoteAnnouncement("اطلاعیه KianNet", message, "")
+                            remoteAnnouncementState.value = RemoteAnnouncement(
+                                broadcasts.optJSONObject(0)?.optString("title").orEmpty().ifBlank { "اطلاعیه KianNet" },
+                                message,
+                                ""
+                            )
                         }
                     }
                     val ads = data.optJSONArray("ads")
