@@ -137,7 +137,7 @@ fun MainScreen(
             runCatching {
                 withContext(Dispatchers.IO) { KianNetCloudClient.quotaStatus(context) }
             }.onSuccess { snapshot ->
-                freeQuotaRemainingMs = snapshot.remainingMs.coerceAtLeast(0L)
+                freeQuotaRemainingMs = if (snapshot.enabled) snapshot.remainingMs.coerceAtLeast(0L) else null
             }
             delay(if (isRunning) 10_000L else 20_000L)
         }
