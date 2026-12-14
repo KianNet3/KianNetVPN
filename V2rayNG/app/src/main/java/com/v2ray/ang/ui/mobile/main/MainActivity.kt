@@ -35,6 +35,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
+import com.v2ray.ang.handler.KianNetCloudClient
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
@@ -96,6 +97,8 @@ open class MainActivity : HelperBaseComponentActivity() {
     private val remoteAdState = mutableStateOf<RemoteAd?>(null)
     private val remoteAnnouncementState = mutableStateOf<RemoteAnnouncement?>(null)
     private val remoteUpdateState = mutableStateOf<RemoteUpdateRequirement?>(null)
+    private var homeAd: RemoteAd? = null
+    @Volatile private var quotaCheckInProgress = false
 
     private val policyClient = OkHttpClient.Builder()
         .callTimeout(8, TimeUnit.SECONDS)
@@ -273,21 +276,120 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun startV2RayNow() {
-        if (mainViewModel.uiState.value.selectedGuid.isNullOrEmpty()) {
+        val selectedGuid = mainViewModel.uiState.value.selectedGuid
+        if (selectedGuid.isNullOrBlank()) {
             toast(R.string.title_file_chooser)
             return
         }
-        val selectedGuid = mainViewModel.uiState.value.selectedGuid
-        if (!selectedGuid.isNullOrBlank() && !KianNetFreeQuotaManager.canStart(selectedGuid)) {
-            toast("سهمیه روزانه پوشه رایگان KianNet تمام شده است")
+        if (homeAd != null) {
+            remoteAdState.value = homeAd
+            homeAd = null
             return
         }
+        if (MmkvManager.isKianNetFreeServer(selectedGuid)) {
+            if (!KianNetCloudClient.isConfigured()) {
+                toast("اتصال سرور سهمیه هنوز برای این نسخه تنظیم نشده است.")
+                return
+            }
+            if (quotaCheckInProgress) return
+            quotaCheckInProgress = true
+            Thread {
+                val result = runCatching { KianNetCloudClient.quotaStatus(this) }
+                runOnUiThread {
+                    quotaCheckInProgress = false
+                    result.onSuccess { quota ->
+                        if (quota.remainingMs <= 0L) {
+                            toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
+                        } else {
+                            launchV2RayService()
+                        }
+                    }.onFailure { error ->
+                        toast(error.message ?: "ارتباط با سرور سهمیه برقرار نشد.")
+                    }
+                }
+            }.start()
+            return
+        }
+        launchV2RayService()
+    }
 
+    private fun launchV2RayService() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
             checkAndRequestPermission(PermissionType.ACCESS_LOCAL_NETWORK) {}
         }
-
         LauncherManager.startService(this)
+    }
+
+    private fun refreshCloudPolicy() {
+        if (!KianNetCloudClient.isConfigured()) return
+        Thread {
+            val result = runCatching { KianNetCloudClient.bootstrap() }
+            runOnUiThread {
+                result.onSuccess { data ->
+                    val settings = data.optJSONObject("settings") ?: JSONObject()
+                    val maintenance = settings.optBoolean("maintenance", false)
+                    val blocked = settings.optBoolean("publicBlocked", false)
+                    val serviceEnabled = settings.optBoolean("serviceEnabled", true)
+                    val publicMessage = settings.optString("publicMessage")
+                    val maintenanceMessage = settings.optString("maintenanceMessage")
+                    if (maintenance || blocked || !serviceEnabled || publicMessage.isNotBlank()) {
+                        remoteAnnouncementState.value = RemoteAnnouncement(
+                            "وضعیت سرویس KianNet",
+                            listOf(maintenanceMessage, publicMessage).filter { it.isNotBlank() }
+                                .joinToString("\\n\\n").ifBlank {
+                                    if (maintenance) "سرویس در حال تعمیر است." else "سرویس موقتاً غیرفعال است."
+                                },
+                            data.optString("serverTime")
+                        )
+                    }
+                    val minimum = settings.optString("minimumVersion")
+                    val forceUpdate = settings.optBoolean("forceUpdate", false)
+                    if (forceUpdate && minimum.isNotBlank() && isVersionLower(BuildConfig.VERSION_NAME, minimum)) {
+                        remoteUpdateState.value = RemoteUpdateRequirement(
+                            minimum,
+                            settings.optString("updateUrl").ifBlank {
+                                "https://github.com/KianNet3/KianNetVPN/releases"
+                            }
+                        )
+                    }
+                    val broadcasts = data.optJSONArray("broadcasts")
+                    if (broadcasts != null && broadcasts.length() > 0) {
+                        val message = broadcasts.optJSONObject(0)?.optString("message").orEmpty()
+                        if (message.isNotBlank()) {
+                            remoteAnnouncementState.value = RemoteAnnouncement("اطلاعیه KianNet", message, "")
+                        }
+                    }
+                    val ads = data.optJSONArray("ads")
+                    if (ads != null) {
+                        for (i in 0 until ads.length()) {
+                            val ad = ads.optJSONObject(i) ?: continue
+                            if (ad.optString("placement") == "home") {
+                                homeAd = RemoteAd(
+                                    listOf(ad.optString("title"), ad.optString("body"))
+                                        .filter { it.isNotBlank() }.joinToString("\\n"),
+                                    ad.optString("image_url"),
+                                    5
+                                )
+                                break
+                            }
+                        }
+                    }
+                }.onFailure {
+                    LogUtil.w(AppConfig.TAG, "KianNet cloud policy refresh failed: ${it.message}")
+                }
+            }
+        }.start()
+    }
+
+    private fun isVersionLower(current: String, minimum: String): Boolean {
+        val a = current.split(".").map { it.toIntOrNull() ?: 0 }
+        val b = minimum.split(".").map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val left = a.getOrElse(i) { 0 }
+            val right = b.getOrElse(i) { 0 }
+            if (left != right) return left < right
+        }
+        return false
     }
 
     private fun importManually(createConfigType: Int) {
