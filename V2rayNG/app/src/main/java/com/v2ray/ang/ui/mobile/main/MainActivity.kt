@@ -13,6 +13,8 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
@@ -98,6 +100,13 @@ open class MainActivity : HelperBaseComponentActivity() {
     private val remoteAdState = mutableStateOf<RemoteAd?>(null)
     private val remoteAnnouncementState = mutableStateOf<RemoteAnnouncement?>(null)
     private val remoteUpdateState = mutableStateOf<RemoteUpdateRequirement?>(null)
+    private val cloudPolicyHandler = Handler(Looper.getMainLooper())
+    private val cloudPolicyRefresh = object : Runnable {
+        override fun run() {
+            refreshCloudPolicy()
+            cloudPolicyHandler.postDelayed(this, 30_000L)
+        }
+    }
     private var homeAd: RemoteAd? = null
     @Volatile private var quotaCheckInProgress = false
 
@@ -146,8 +155,21 @@ open class MainActivity : HelperBaseComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mainViewModel.onAction(MainAction.Initialize)
+        cloudPolicyHandler.removeCallbacks(cloudPolicyRefresh)
+        cloudPolicyHandler.post(cloudPolicyRefresh)
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
+    }
+
+    override fun onPause() {
+        cloudPolicyHandler.removeCallbacks(cloudPolicyRefresh)
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cloudPolicyHandler.removeCallbacks(cloudPolicyRefresh)
+        cloudPolicyHandler.post(cloudPolicyRefresh)
     }
 
     override fun onNewIntent(intent: Intent) {
