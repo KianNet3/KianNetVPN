@@ -222,9 +222,14 @@ object KianNetCloudClient {
             when (data.optString("error")) {
                 "daily_quota_exhausted" -> error("سهمیه روزانه شما تمام شده است.")
                 "already_connected" -> {
+                    // Older Railway deployments may keep an active DB session but reject
+                    // /start. A heartbeat refreshes that existing session and charges its
+                    // final bounded interval; only then fall back to a read-only status check.
+                    val recovered = runCatching { heartbeat(context) }.getOrNull()
+                    if (recovered != null && recovered.active && recovered.remainingMs > 0L) return recovered
                     val current = runCatching { quotaStatus(context) }.getOrNull()
                     if (current != null && current.active && current.remainingMs > 0L) return current
-                    error("نشست قبلی در سرور پیدا شد، اما وضعیت آن قابل بازیابی نیست. دوباره تلاش کن.")
+                    error("نشست قبلی در سرور فعال نیست یا سهمیه آن تمام شده؛ وضعیت سرور باید همگام‌سازی شود.")
                 }
                 else -> error("شروع سهمیه از سرور تأیید نشد.")
             }
