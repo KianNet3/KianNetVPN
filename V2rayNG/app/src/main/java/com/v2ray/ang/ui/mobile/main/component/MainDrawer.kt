@@ -100,7 +100,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge,
-                        color = Color(0xFF8B5CF6)
+                        color = Color(0xFF168CFF)
                     )
                     Text(
                         text = "VPN CONNECTION",
