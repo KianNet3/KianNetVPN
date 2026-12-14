@@ -180,7 +180,7 @@ object KianNetCloudClient {
         }
         return KianNetQuotaSnapshot(
             data.optLong("remainingMs"),
-            data.optLong("remainingMs") + data.optLong("usedMs"),
+            data.optLong("totalMs", 4_200_000L),
             active = true
         )
     }
@@ -190,7 +190,7 @@ object KianNetCloudClient {
         val data = request("/v1/heartbeat", "POST", JSONObject(), id, secret)
         return KianNetQuotaSnapshot(
             data.optLong("remainingMs"),
-            data.optLong("remainingMs") + data.optLong("usedMs"),
+            data.optLong("totalMs", 4_200_000L),
             active = data.optBoolean("active"),
             exhausted = data.optLong("remainingMs") <= 0L,
             sessionEnded = data.optBoolean("limitReached"),
