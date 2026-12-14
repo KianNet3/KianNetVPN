@@ -725,8 +725,6 @@ fun MainScreen(
 }
 
 
-@Composable
-
 private fun formatKianNetServerLabel(guid: String?): String? {
     if (guid.isNullOrBlank()) return null
     val allGuids = MmkvManager.decodeAllServerList()
@@ -739,6 +737,7 @@ private fun formatKianNetServerLabel(guid: String?): String? {
     return "${if (flag.isNotEmpty()) "$flag " else ""}KianNet ${serial.toString().padStart(3, '0')}"
 }
 
+@Composable
 private fun ConnectionLightningOverlay(isActive: Boolean) {
     var pulse by remember { mutableIntStateOf(0) }
     LaunchedEffect(isActive) {
