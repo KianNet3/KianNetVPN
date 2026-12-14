@@ -142,7 +142,6 @@ open class MainActivity : HelperBaseComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mainViewModel.onAction(MainAction.Initialize)
-        fetchRemoteAnnouncement()
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
     }
@@ -266,140 +265,9 @@ open class MainActivity : HelperBaseComponentActivity() {
         }
     }
 
-    private fun fetchRemoteAnnouncement() {
-        val request = Request.Builder()
-            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy-2.4.5.json")
-            .build()
-
-        policyClient.newCall(request).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) = Unit
-
-            override fun onResponse(call: Call, response: Response) {
-                val policy = try {
-                    response.use {
-                        if (it.isSuccessful) JSONObject(it.body?.string() ?: "") else null
-                    }
-                } catch (_: Exception) {
-                    null
-                } ?: return
-
-                KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
-                    policy.optInt("freeConfigRefreshMinutes", 30)
-                )
-                if (!policy.optBoolean("announcementEnabled", false)) return
-                val title = policy.optString("announcementTitle", "").trim()
-                val message = policy.optString("announcementText", "").trim()
-                val updatedAt = policy.optString("announcementUpdatedAt", "").trim()
-                if (message.isBlank() || updatedAt.isBlank()) return
-
-                val preferences = getSharedPreferences("kiannet_remote_policy", MODE_PRIVATE)
-                if (preferences.getString("last_announcement", "") == updatedAt) return
-
-                runOnUiThread {
-                    remoteAnnouncementState.value = RemoteAnnouncement(title, message, updatedAt)
-                }
-            }
-        })
-    }
-
-    private fun dismissRemoteAnnouncement(announcement: RemoteAnnouncement) {
-        getSharedPreferences("kiannet_remote_policy", MODE_PRIVATE)
-            .edit()
-            .putString("last_announcement", announcement.updatedAt)
-            .apply()
-        remoteAnnouncementState.value = null
-    }
-
+    // 2.4.6 preview is intentionally independent from the 2.4.5 control panel.
     private fun startV2Ray() {
-        val request = Request.Builder()
-            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy-2.4.5.json")
-            .build()
-
-        policyClient.newCall(request).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                runOnUiThread {
-                    toast("سرور کنترل در دسترس نیست؛ اتصال ادامه می‌یابد")
-                    startV2RayNow()
-                }
-            }
-
-            override fun onResponse(call: Call, response: Response) {
-                val policy = try {
-                    response.use {
-                        if (it.isSuccessful) JSONObject(it.body?.string() ?: "")
-                        else null
-                    }
-                } catch (_: Exception) {
-                    null
-                }
-
-                runOnUiThread {
-                    if (policy == null) {
-                        toast("دریافت تنظیمات ناموفق بود؛ اتصال ادامه می‌یابد")
-                        startV2RayNow()
-                        return@runOnUiThread
-                    }
-
-                    val minimumVersionCode = policy.optInt("minVersionCode", 0)
-                    if (minimumVersionCode > 0 && BuildConfig.VERSION_CODE < minimumVersionCode) {
-                        val updateUrl = policy.optString("updateUrl", "").trim()
-                        if (updateUrl.startsWith("https://", ignoreCase = true)) {
-                            remoteUpdateState.value = RemoteUpdateRequirement(
-                                latestVersionName = policy.optString("latestVersionName", "نسخه جدید"),
-                                updateUrl = updateUrl
-                            )
-                        } else {
-                            toast("نسخه جدید KianNet اجباری است، اما لینک دریافت در پنل تنظیم نشده است")
-                        }
-                        return@runOnUiThread
-                    }
-
-                    KianNetFreeQuotaManager.configure(
-                        enabled = policy.optBoolean("freeQuotaEnabled", true),
-                        totalMinutes = policy.optInt("freeQuotaTotalMinutes", 70),
-                        firstSessionMinutes = policy.optInt("freeQuotaFirstSessionMinutes", 40)
-                    )
-                    KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
-                        policy.optInt("freeConfigRefreshMinutes", 30)
-                    )
-
-                    val message = policy.optString(
-                        "message",
-                        "این سرویس موقتاً در دسترس نیست"
-                    )
-
-                    when {
-                        policy.optBoolean("blocked", false) -> toast(message)
-                        policy.optBoolean("maintenance", false) -> toast(message)
-                        !policy.optBoolean("enabled", true) -> toast(message)
-                        else -> {
-                            val guid = mainViewModel.uiState.value.selectedGuid
-                            val isFree = !guid.isNullOrBlank() &&
-                                MmkvManager.isKianNetFreeServer(guid)
-
-                            if (isFree && policy.optBoolean("adEnabled", false)) {
-                                val adText = policy.optString("adText", "").trim()
-                                val imageUrl = policy.optString("adImageUrl", "").trim()
-                                val duration = policy.optInt("adDurationSeconds", 4)
-                                    .coerceIn(1, 60)
-
-                                if (adText.isNotEmpty() || imageUrl.isNotEmpty()) {
-                                    remoteAdState.value = RemoteAd(
-                                        text = adText,
-                                        imageUrl = imageUrl,
-                                        durationSeconds = duration
-                                    )
-                                } else {
-                                    startV2RayNow()
-                                }
-                            } else {
-                                startV2RayNow()
-                            }
-                        }
-                    }
-                }
-            }
-        })
+        startV2RayNow()
     }
 
     private fun startV2RayNow() {
