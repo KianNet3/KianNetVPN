@@ -9,6 +9,8 @@ import android.net.Network
 import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.StrictMode
 import com.v2ray.ang.AppConfig
@@ -19,7 +21,7 @@ import com.v2ray.ang.contracts.Tun2SocksControl
 import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.handler.KianNetFreeQuotaManager
+import com.v2ray.ang.handler.KianNetCloudClient
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.extension.toast
@@ -35,6 +37,9 @@ class CoreVpnService : VpnService(), ServiceControl {
     private var isRunning = false
     private var tun2SocksService: Tun2SocksControl? = null
     private val isStartingLock = AtomicBoolean(false)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var cloudQuotaActive = false
+    @Volatile private var cloudQuotaThread: Thread? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -55,7 +60,7 @@ class CoreVpnService : VpnService(), ServiceControl {
 //    }
 
     override fun onDestroy() {
-        KianNetFreeQuotaManager.stop()
+        stopCloudQuota()
         super.onDestroy()
         LogUtil.i(AppConfig.TAG, "StartCore-VPN: Service destroyed")
 
@@ -92,21 +97,35 @@ class CoreVpnService : VpnService(), ServiceControl {
         LogUtil.i(AppConfig.TAG, "StartCore-VPN: Service command received, systemVpnStart=$isSystemVpnStart")
         val selectedGuid = MmkvManager.getSelectServer()
         if (!selectedGuid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(selectedGuid)) {
-            if (!KianNetFreeQuotaManager.canStart(selectedGuid)) {
-                toast("سهمیه روزانه پوشه رایگان KianNet تمام شده است")
-                unlockStart()
-                stopSelf()
-                return START_NOT_STICKY
-            }
-            KianNetFreeQuotaManager.start(selectedGuid) { exhausted ->
-                toast(if (exhausted) "سهمیه روزانه ۷۰ دقیقه‌ای تمام شد." else "۴۰ دقیقه اول تمام شد؛ برای استفاده از ۳۰ دقیقه باقی‌مانده دوباره وصل شو.")
-                stopAllService()
-            }
+            Thread {
+                val quotaResult = runCatching { KianNetCloudClient.startQuota(this) }
+                mainHandler.post {
+                    quotaResult.onSuccess { quota ->
+                        if (quota.remainingMs <= 0L) {
+                            toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
+                            unlockStart()
+                            stopSelf()
+                            return@onSuccess
+                        }
+                        startCloudQuotaHeartbeat()
+                        if (!setupVpnService()) {
+                            stopCloudQuota()
+                            unlockStart()
+                            stopSelf()
+                            return@onSuccess
+                        }
+                        startService()
+                    }.onFailure { error ->
+                        toast(error.message ?: "شروع سهمیه از سرور ممکن نشد.")
+                        unlockStart()
+                        stopSelf()
+                    }
+                }
+            }.start()
+            return START_STICKY
         }
         if (!setupVpnService()) {
-            KianNetFreeQuotaManager.stop()
             unlockStart()
-            // Stop service if setup fails to avoid infinite restart loops (START_STICKY)
             stopSelf()
             return START_NOT_STICKY
         }
@@ -334,8 +353,51 @@ class CoreVpnService : VpnService(), ServiceControl {
         tun2SocksService?.startTun2Socks()
     }
 
+    private fun startCloudQuotaHeartbeat() {
+        cloudQuotaActive = true
+        cloudQuotaThread?.interrupt()
+        cloudQuotaThread = Thread {
+            while (cloudQuotaActive) {
+                try {
+                    Thread.sleep(20_000L)
+                } catch (_: InterruptedException) {
+                    if (!cloudQuotaActive) break
+                }
+                if (!cloudQuotaActive) break
+                val result = runCatching { KianNetCloudClient.heartbeat(this) }
+                result.onSuccess { snapshot ->
+                    if (snapshot.sessionEnded || snapshot.exhausted) {
+                        cloudQuotaActive = false
+                        mainHandler.post {
+                            toast(
+                                if (snapshot.exhausted || snapshot.remainingMs <= 0L)
+                                    "سهمیه روزانه ۷۰ دقیقه‌ای تمام شد."
+                                else
+                                    "زمان اتصال اول تمام شد؛ ۳۰ دقیقه باقی‌مانده است. برای اتصال دوم دوباره وصل شو."
+                            )
+                            stopAllService()
+                        }
+                    }
+                }.onFailure { error ->
+                    LogUtil.w(AppConfig.TAG, "KianNet quota heartbeat failed: ${error.message}")
+                }
+            }
+        }.apply { name = "KianNet-Quota-Heartbeat"; isDaemon = true; start() }
+    }
+
+    private fun stopCloudQuota() {
+        cloudQuotaActive = false
+        cloudQuotaThread?.interrupt()
+        cloudQuotaThread = null
+        Thread { KianNetCloudClient.stopQuota(this) }.apply {
+            name = "KianNet-Quota-Stop"
+            isDaemon = true
+            start()
+        }
+    }
+
     private fun stopAllService(isForced: Boolean = true) {
-        KianNetFreeQuotaManager.stop()
+        stopCloudQuota()
 //        val configName = defaultDPreference.getPrefString(PREF_CURR_CONFIG_GUID, "")
 //        val emptyInfo = VpnNetworkInfo()
 //        val info = loadVpnNetworkInfo(configName, emptyInfo)!! + (lastNetworkInfo ?: emptyInfo)
