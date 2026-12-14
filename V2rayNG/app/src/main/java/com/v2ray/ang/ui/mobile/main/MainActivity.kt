@@ -233,7 +233,6 @@ open class MainActivity : HelperBaseComponentActivity() {
         remoteAdState.value?.let { ad ->
             RemoteAdDialog(ad) {
                 remoteAdState.value = null
-                startV2RayNow()
             }
         }
     }
@@ -307,9 +306,8 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun handleLayoutTestClick() {
-        if (mainViewModel.uiState.value.isRunning) {
-            mainViewModel.testCurrentServerRealPing()
-        }
+        // Manual server ping must work before VPN connection as well.
+        mainViewModel.testCurrentServerRealPing()
     }
 
     private fun dismissRemoteAnnouncement(announcement: RemoteAnnouncement) {
@@ -330,22 +328,6 @@ open class MainActivity : HelperBaseComponentActivity() {
         if (selectedGuid.isNullOrBlank()) {
             toast(R.string.title_file_chooser)
             return
-        }
-        homeAd?.let { ad ->
-            homeAd = null
-            val key = "KIANNET_AD_LAST_SHOWN_${ad.id}"
-            val lastShown = MmkvManager.decodeSettingsLong(key, 0L)
-            val now = System.currentTimeMillis()
-            val due = if (ad.repeatMinutes > 0) {
-                lastShown == 0L || now - lastShown >= ad.repeatMinutes * 60_000L
-            } else {
-                lastShown == 0L
-            }
-            if (due) {
-                MmkvManager.encodeSettings(key, now)
-                remoteAdState.value = ad
-                return
-            }
         }
         if (MmkvManager.isKianNetFreeServer(selectedGuid)) {
             if (!KianNetCloudClient.isConfigured()) {
@@ -404,8 +386,8 @@ open class MainActivity : HelperBaseComponentActivity() {
                         LauncherManager.stopService(this@MainActivity)
                         toast(remoteConnectionBlockMessage)
                     }
-                    if (maintenance || blocked || !serviceEnabled || publicMessage.isNotBlank()) {
-                        remoteAnnouncementState.value = RemoteAnnouncement(
+                    val statusAnnouncement = if (maintenance || blocked || !serviceEnabled || publicMessage.isNotBlank()) {
+                        RemoteAnnouncement(
                             "وضعیت سرویس KianNet",
                             listOf(maintenanceMessage, publicMessage).filter { it.isNotBlank() }
                                 .joinToString("\n\n").ifBlank {
@@ -413,7 +395,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                                 },
                             data.optString("serverTime")
                         )
-                    }
+                    } else null
                     val minimum = settings.optString("minimumVersion")
                     val forceUpdate = settings.optBoolean("forceUpdate", false)
                     if (forceUpdate && minimum.isNotBlank() && isVersionLower(BuildConfig.VERSION_NAME, minimum)) {
@@ -427,34 +409,44 @@ open class MainActivity : HelperBaseComponentActivity() {
                         remoteUpdateState.value = null
                     }
                     val broadcasts = data.optJSONArray("broadcasts")
-                    if (broadcasts != null && broadcasts.length() > 0) {
-                        val message = broadcasts.optJSONObject(0)?.optString("message").orEmpty()
-                        if (message.isNotBlank()) {
-                            remoteAnnouncementState.value = RemoteAnnouncement(
-                                broadcasts.optJSONObject(0)?.optString("title").orEmpty().ifBlank { "اطلاعیه KianNet" },
-                                message,
-                                ""
-                            )
-                        }
-                    } else {
-                        remoteAnnouncementState.value = null
-                    }
+                    val broadcastAnnouncement = if (broadcasts != null && broadcasts.length() > 0) {
+                        val item = broadcasts.optJSONObject(0)
+                        val message = item?.optString("message").orEmpty()
+                        if (message.isNotBlank()) RemoteAnnouncement(
+                            item?.optString("title").orEmpty().ifBlank { "اطلاعیه KianNet" },
+                            message,
+                            ""
+                        ) else null
+                    } else null
+                    // A missing broadcast must never erase the maintenance/service notice.
+                    remoteAnnouncementState.value = broadcastAnnouncement ?: statusAnnouncement
+
                     val ads = data.optJSONArray("ads")
-                    homeAd = null
-                    if (ads != null) {
+                    if (ads != null && ads.length() > 0 && !mainViewModel.uiState.value.isRunning &&
+                        remoteAdState.value == null) {
                         for (i in 0 until ads.length()) {
-                            val ad = ads.optJSONObject(i) ?: continue
-                            if (ad.optString("placement") == "home") {
-                                homeAd = RemoteAd(
-                                    ad.optInt("id"),
-                                    listOf(ad.optString("title"), ad.optString("body"))
-                                        .filter { it.isNotBlank() }.joinToString("\n"),
-                                    ad.optString("image_url"),
-                                    ad.optInt("duration_seconds", 8).coerceIn(1, 120),
-                                    ad.optInt("repeat_minutes", 0).coerceAtLeast(0)
-                                )
-                                break
+                            val item = ads.optJSONObject(i) ?: continue
+                            if (item.optString("placement") != "home") continue
+                            val ad = RemoteAd(
+                                item.optInt("id"),
+                                listOf(item.optString("title"), item.optString("body"))
+                                    .filter { it.isNotBlank() }.joinToString("\n"),
+                                item.optString("image_url"),
+                                item.optInt("duration_seconds", 8).coerceIn(1, 120),
+                                item.optInt("repeat_minutes", 0).coerceAtLeast(0)
+                            )
+                            if (ad.text.isBlank() && ad.imageUrl.isBlank()) break
+                            val key = "KIANNET_AD_LAST_SHOWN_${ad.id}"
+                            val lastShown = MmkvManager.decodeSettingsLong(key, 0L)
+                            val now = System.currentTimeMillis()
+                            val due = if (ad.repeatMinutes > 0) {
+                                lastShown == 0L || now - lastShown >= ad.repeatMinutes * 60_000L
+                            } else lastShown == 0L
+                            if (due) {
+                                MmkvManager.encodeSettings(key, now)
+                                remoteAdState.value = ad
                             }
+                            break
                         }
                     }
                 }.onFailure {
