@@ -24,46 +24,46 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private val KianNetColor = darkColorScheme(
-    primary = Color(0xFFFF8500),
-    onPrimary = Color(0xFF17100A),
-    primaryContainer = Color(0xFF663500),
-    onPrimaryContainer = Color(0xFFFFDCC0),
-    secondary = Color(0xFFC0C0C0),
-    onSecondary = Color(0xFF202020),
-    secondaryContainer = Color(0xFF414141),
-    onSecondaryContainer = Color(0xFFE5E5E5),
-    tertiary = Color(0xFF62C99B),
-    onTertiary = Color(0xFF003824),
-    tertiaryContainer = Color(0xFF005236),
-    onTertiaryContainer = Color(0xFFB5F2D1),
+    primary = Color(0xFF8B5CF6),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFF38205F),
+    onPrimaryContainer = Color(0xFFE9DDFE),
+    secondary = Color(0xFF4F9BFF),
+    onSecondary = Color(0xFF071426),
+    secondaryContainer = Color(0xFF17365D),
+    onSecondaryContainer = Color(0xFFDCEBFF),
+    tertiary = Color(0xFF9B8CFF),
+    onTertiary = Color(0xFF1D1238),
+    tertiaryContainer = Color(0xFF382B70),
+    onTertiaryContainer = Color(0xFFE8E1FF),
     error = Color(0xFFFFB4AB),
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF080808),
+    background = Color(0xFF070812),
     onBackground = Color(0xFFF2F2F2),
-    surface = Color(0xFF101010),
+    surface = Color(0xFF101326),
     onSurface = Color(0xFFF2F2F2),
-    surfaceVariant = Color(0xFF292929),
+    surfaceVariant = Color(0xFF202744),
     onSurfaceVariant = Color(0xFFBDBDBD),
-    outline = Color(0xFF686868),
-    outlineVariant = Color(0xFF393939),
+    outline = Color(0xFF59658F),
+    outlineVariant = Color(0xFF303A61),
     inverseSurface = Color(0xFFE5E5E5),
     inverseOnSurface = Color(0xFF171717),
-    inversePrimary = Color(0xFF8A4700),
+    inversePrimary = Color(0xFF5636A8),
     scrim = Color(0xFF000000),
-    surfaceTint = Color(0xFFFF8500),
-    surfaceContainerLowest = Color(0xFF050505),
-    surfaceContainerLow = Color(0xFF0D0D0D),
-    surfaceContainer = Color(0xFF141414),
-    surfaceContainerHigh = Color(0xFF1D1D1D),
-    surfaceContainerHighest = Color(0xFF262626),
+    surfaceTint = Color(0xFF8B5CF6),
+    surfaceContainerLowest = Color(0xFF050610),
+    surfaceContainerLow = Color(0xFF0B0E1D),
+    surfaceContainer = Color(0xFF11152A),
+    surfaceContainerHigh = Color(0xFF1A2040),
+    surfaceContainerHighest = Color(0xFF242D52),
 )
 
 val colorPing = Color(0xFF35C98A)
 val colorPingRed = Color(0xFFFF5252)
-val colorConfigType = Color(0xFFFF8500)
-val colorFabActive = Color(0xFFFF8500)
+val colorConfigType = Color(0xFF8B5CF6)
+val colorFabActive = Color(0xFF4F9BFF)
 val colorFabInactiveLight = Color(0xFF777777)
 val colorFabInactiveDark = Color(0xFF555555)
 val dividerColorLight = Color(0xFF333333)
@@ -111,8 +111,8 @@ fun AppTheme(
         SideEffect {
             val activity = view.context as? Activity ?: return@SideEffect
             val window = activity.window
-            window.statusBarColor = android.graphics.Color.rgb(8, 8, 8)
-            window.navigationBarColor = android.graphics.Color.rgb(8, 8, 8)
+            window.statusBarColor = android.graphics.Color.rgb(7, 8, 18)
+            window.navigationBarColor = android.graphics.Color.rgb(7, 8, 18)
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = false
                 isAppearanceLightNavigationBars = false
