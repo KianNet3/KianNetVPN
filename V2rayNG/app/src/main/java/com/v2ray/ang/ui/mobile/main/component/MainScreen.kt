@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.mobile.main.component
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
@@ -50,6 +51,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,6 +71,7 @@ import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 import coil3.compose.AsyncImage
 import android.content.Intent
 import android.net.Uri
@@ -84,6 +90,17 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
+    var isConnecting by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isRunning) {
+        if (isRunning) isConnecting = false
+    }
+    LaunchedEffect(isConnecting) {
+        if (isConnecting) {
+            delay(30_000L)
+            isConnecting = false
+        }
+    }
 
     LaunchedEffect(Unit) {
         onAction(MainAction.FetchKianNetServers)
@@ -396,16 +413,29 @@ fun MainScreen(
                             )
                             androidx.compose.foundation.layout.Spacer(Modifier.height(26.dp))
                             Box(
-                                modifier = Modifier
-                                    .size(150.dp)
-                                    .clip(CircleShape)
-                                    .shadow(18.dp, CircleShape)
-                                    .background(androidx.compose.ui.graphics.Color(0xFF101A2D), CircleShape)
-                                    .border(3.dp, connectionColor, CircleShape)
-                                    .clickable { onAction(MainAction.ToggleService) },
+                                modifier = Modifier.size(230.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(imageVector = Icons.Filled.PowerSettingsNew, contentDescription = "اتصال", tint = connectionColor, modifier = Modifier.size(86.dp))
+                                ConnectionLightningOverlay(isActive = isConnecting)
+                                Box(
+                                    modifier = Modifier
+                                        .size(150.dp)
+                                        .clip(CircleShape)
+                                        .shadow(18.dp, CircleShape)
+                                        .background(androidx.compose.ui.graphics.Color(0xFF101A2D), CircleShape)
+                                        .border(3.dp, connectionColor, CircleShape)
+                                        .clickable {
+                                            if (isRunning) {
+                                                isConnecting = false
+                                            } else {
+                                                isConnecting = true
+                                            }
+                                            onAction(MainAction.ToggleService)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(imageVector = Icons.Filled.PowerSettingsNew, contentDescription = "اتصال", tint = connectionColor, modifier = Modifier.size(86.dp))
+                                }
                             }
                             androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                             Text(
@@ -666,6 +696,51 @@ fun MainScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun ConnectionLightningOverlay(isActive: Boolean) {
+    var pulse by remember { mutableIntStateOf(0) }
+    LaunchedEffect(isActive) {
+        if (isActive) {
+            while (true) {
+                pulse++
+                delay(240L)
+            }
+        }
+    }
+    val alpha = if (isActive) 0.95f else 0f
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        if (!isActive) return@Canvas
+        val random = Random(pulse * 7919 + 31)
+        val centerX = size.width / 2f
+        val top = size.height * 0.02f
+        val bottom = size.height * 0.98f
+        val segments = 9
+        val path = Path().apply {
+            moveTo(centerX + random.nextFloat() * 24f - 12f, top)
+            for (i in 1..segments) {
+                val y = top + (bottom - top) * i / segments
+                val x = centerX + random.nextFloat() * 76f - 38f
+                lineTo(x, y)
+            }
+        }
+        drawPath(path, Color(0xFF9B5CFF).copy(alpha = alpha * 0.22f), style = Stroke(width = 22f))
+        drawPath(path, Color(0xFF9B5CFF).copy(alpha = alpha * 0.78f), style = Stroke(width = 7f))
+        drawPath(path, Color(0xFFE9D7FF).copy(alpha = alpha), style = Stroke(width = 2.5f))
+        repeat(2) {
+            val y = top + random.nextFloat() * (bottom - top)
+            val x = centerX + random.nextFloat() * 60f - 30f
+            val branch = Path().apply {
+                moveTo(x, y)
+                lineTo(x + random.nextFloat() * 36f - 18f, y + 18f)
+                lineTo(x + random.nextFloat() * 58f - 29f, y + 38f)
+            }
+            drawPath(branch, Color(0xFF9B5CFF).copy(alpha = 0.55f), style = Stroke(width = 5f))
+            drawPath(branch, Color(0xFFE9D7FF).copy(alpha = 0.9f), style = Stroke(width = 1.8f))
         }
     }
 }
