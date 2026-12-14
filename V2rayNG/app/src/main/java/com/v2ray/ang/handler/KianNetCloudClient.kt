@@ -89,6 +89,8 @@ object KianNetCloudClient {
         return id to token
     }
 
+    fun bootstrap(): JSONObject = request("/api/v1/app/bootstrap", "GET", null)
+
     fun quotaStatus(context: Context): KianNetQuotaSnapshot {
         register(context)
         val (id, token) = auth(context)
