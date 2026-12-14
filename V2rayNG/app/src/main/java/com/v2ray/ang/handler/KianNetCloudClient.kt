@@ -193,7 +193,7 @@ object KianNetCloudClient {
             data.optLong("remainingMs"),
             data.optLong("totalMs", 4_200_000L),
             active = !data.optBoolean("unlimited", false),
-            enabled = true,
+            enabled = !data.optBoolean("unlimited", false),
             unlimited = data.optBoolean("unlimited", false)
         )
     }
