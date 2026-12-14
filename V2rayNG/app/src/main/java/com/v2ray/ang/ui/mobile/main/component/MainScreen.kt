@@ -190,9 +190,9 @@ fun MainScreen(
             val elapsedSinceSnapshot = (now - snapshotElapsedRealtime).coerceAtLeast(0L)
             freeQuotaRemainingMs = (serverSnapshotMs - elapsedSinceSnapshot).coerceAtLeast(0L)
 
-            // Reconcile the display frequently from the monotonic server snapshot.
-            // 300 ms refresh avoids cumulative drift; the server remains the source of truth.
-            delay(300L)
+            // Refresh the visible countdown exactly once per second from the monotonic server snapshot.
+            // The server remains the source of truth; this ticker only renders elapsed time.
+            delay(1_000L)
         }
     }
     val doubleColumnDisplay = uiState.doubleColumnDisplay
