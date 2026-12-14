@@ -450,7 +450,7 @@ fun MainScreen(
                                 androidx.compose.foundation.layout.Row(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(14.dp))
-                                        .clickable(enabled = isRunning && !uiState.isTesting) {
+                                        .clickable(enabled = selectedGuid != null && !uiState.isTesting) {
                                             pingRequested = true
                                             mainViewModel.testCurrentServerRealPing()
                                         }
