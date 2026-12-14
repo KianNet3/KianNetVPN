@@ -77,7 +77,7 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew :app:assemblePlaystoreDebug -PKIANNET_UNIVERSAL_ONLY=true
+          ./gradlew :app:assemblePlaystoreDebug -PKIANNET_UNIVERSAL_ONLY=true -PKIANNET_API_BASE_URL=https://kiannet-control-api-production.up.railway.app
 
       - name: Stage versioned universal APK
         run: |
