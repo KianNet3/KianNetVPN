@@ -104,7 +104,7 @@ class CoreVpnService : VpnService(), ServiceControl {
                     quotaResult.onSuccess { quota ->
                         cloudQuotaSessionStarted = !quota.unlimited
                         if (!quota.unlimited && quota.remainingMs <= 0L) {
-                            toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
+                            toast("سهمیه روزانه ${quota.dailyLimitMs / 60_000L} دقیقه‌ای تمام شده است.")
                             stopCloudQuota()
                             unlockStart()
                             stopSelf()
@@ -374,9 +374,9 @@ class CoreVpnService : VpnService(), ServiceControl {
                         mainHandler.post {
                             toast(
                                 if (snapshot.exhausted || snapshot.remainingMs <= 0L)
-                                    "سهمیه روزانه ۷۰ دقیقه‌ای تمام شد."
+                                    "سهمیه روزانه ${snapshot.dailyLimitMs / 60_000L} دقیقه‌ای تمام شد."
                                 else
-                                    "زمان اتصال اول تمام شد؛ ۳۰ دقیقه باقی‌مانده است. برای اتصال دوم دوباره وصل شو."
+                                    "زمان این بخش تمام شد؛ ${snapshot.remainingMs.coerceAtLeast(0L) / 60_000L} دقیقه باقی‌مانده است. برای ادامه دوباره وصل شو."
                             )
                             stopAllService()
                         }
