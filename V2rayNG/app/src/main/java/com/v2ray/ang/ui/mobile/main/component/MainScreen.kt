@@ -110,16 +110,10 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(isRunning) {
-        if (isRunning) {
-            while (true) {
-                mainViewModel.requestLivePing()
-                delay(10_000L)
-            }
-        }
-    }
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
+    val currentServerLabel = remember(selectedGuid) { formatKianNetServerLabel(selectedGuid) }
+    var pingRequested by rememberSaveable { mutableStateOf(false) }
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(isRunning, selectedGuid) {
@@ -411,7 +405,21 @@ fun MainScreen(
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
                             )
-                            androidx.compose.foundation.layout.Spacer(Modifier.height(26.dp))
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+                            if (isRunning && currentServerLabel != null) {
+                                Text(
+                                    currentServerLabel,
+                                    color = androidx.compose.ui.graphics.Color.White,
+                                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+                                )
+                            } else {
+                                Text(
+                                    "سرور انتخاب‌شده",
+                                    color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f),
+                                    style = androidx.compose.material3.MaterialTheme.typography.labelMedium
+                                )
+                            }
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
                             Box(
                                 modifier = Modifier.size(230.dp),
                                 contentAlignment = Alignment.Center
@@ -437,18 +445,44 @@ fun MainScreen(
                                     Icon(imageVector = Icons.Filled.PowerSettingsNew, contentDescription = "اتصال", tint = connectionColor, modifier = Modifier.size(86.dp))
                                 }
                             }
-                            androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(34.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(230.dp)
+                                    .height(30.dp),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                androidx.compose.foundation.layout.Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable(enabled = isRunning && !uiState.isTesting) {
+                                            pingRequested = true
+                                            mainViewModel.testCurrentServerRealPing()
+                                        }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "Ping",
+                                        color = Color.White,
+                                        fontSize = 12.sp
+                                    )
+                                    if (pingRequested) {
+                                        androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+                                        Text(
+                                            if (uiState.isTesting) "..." else (uiState.livePingMillis?.let { "$it ms" } ?: "-- ms"),
+                                            color = Color.White.copy(alpha = 0.72f),
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                }
+                            }
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                             Text(
                                 if (isRunning) "اتصال برقرار است" else "برای اتصال لمس کنید",
                                 color = connectionColor,
                                 style = androidx.compose.material3.MaterialTheme.typography.titleMedium
                             )
-                            if (isRunning && uiState.livePingMillis != null) {
-                                Text(
-                                    "پینگ: ${uiState.livePingMillis} ms",
-                                    color = androidx.compose.ui.graphics.Color(0xFF4F9BFF)
-                                )
-                            }
                             freeQuotaRemainingMs?.let { remaining ->
                                 val seconds = remaining.coerceAtLeast(0L) / 1000L
                                 Text(
@@ -702,6 +736,19 @@ fun MainScreen(
 
 
 @Composable
+
+private fun formatKianNetServerLabel(guid: String?): String? {
+    if (guid.isNullOrBlank()) return null
+    val allGuids = MmkvManager.decodeAllServerList()
+    val serial = allGuids.indexOf(guid).takeIf { it >= 0 }?.plus(1) ?: return null
+    val remarks = MmkvManager.decodeServerConfig(guid)?.remarks.orEmpty()
+    val flag = remarks.codePoints().toArray().toList()
+        .windowed(2).firstOrNull { pair -> pair.all { cp -> cp in 0x1F1E6..0x1F1FF } }
+        ?.let { String(Character.toChars(it[0])) + String(Character.toChars(it[1])) }
+        .orEmpty()
+    return "${if (flag.isNotEmpty()) "$flag " else ""}KianNet ${serial.toString().padStart(3, '0')}"
+}
+
 private fun ConnectionLightningOverlay(isActive: Boolean) {
     var pulse by remember { mutableIntStateOf(0) }
     LaunchedEffect(isActive) {
@@ -719,12 +766,13 @@ private fun ConnectionLightningOverlay(isActive: Boolean) {
         val centerX = size.width / 2f
         val top = size.height * 0.02f
         val bottom = size.height * 0.98f
+        val startX = centerX + random.nextFloat() * size.width * 0.62f - size.width * 0.31f
         val segments = 9
         val path = Path().apply {
-            moveTo(centerX + random.nextFloat() * 24f - 12f, top)
+            moveTo(startX + random.nextFloat() * 24f - 12f, top)
             for (i in 1..segments) {
                 val y = top + (bottom - top) * i / segments
-                val x = centerX + random.nextFloat() * 76f - 38f
+                val x = startX + random.nextFloat() * 76f - 38f
                 lineTo(x, y)
             }
         }
