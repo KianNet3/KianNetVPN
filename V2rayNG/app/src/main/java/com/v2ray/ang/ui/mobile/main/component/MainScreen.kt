@@ -399,7 +399,7 @@ fun MainScreen(
                                 modifier = Modifier
                                     .size(150.dp)
                                     .clip(CircleShape)
-                                     .shadow(18.dp, CircleShape)
+                                    .shadow(18.dp, CircleShape)
                                     .background(androidx.compose.ui.graphics.Color(0xFF101A2D), CircleShape)
                                     .border(3.dp, connectionColor, CircleShape)
                                     .clickable { onAction(MainAction.ToggleService) },
@@ -585,7 +585,7 @@ fun MainScreen(
                 MainBottomBar(
                     displayText = displayText,
                     isRunning = isRunning,
-                livePingMillis = uiState.livePingMillis,
+                    livePingMillis = uiState.livePingMillis,
                     freeQuotaRemainingMs = freeQuotaRemainingMs,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction,
