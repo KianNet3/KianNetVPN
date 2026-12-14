@@ -215,6 +215,7 @@ class MainViewModel(
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
     @Volatile private var selectBestKianNetAfterPing = false
+    @Volatile private var autoPickCandidateGuids: Set<String> = emptySet()
 
     private val initialPageReady = CompletableDeferred<Unit>()
 
@@ -729,15 +730,35 @@ class MainViewModel(
 
 
 
+    /**
+     * The automatic picker must not choose public-IP VLESS profiles that explicitly disable
+     * transport security. They can pass a raw TCP probe but sing-box rejects them at runtime.
+     */
+    private fun isSafeForAutomaticSelection(profile: ProfileItem): Boolean {
+        if (profile.configType != EConfigType.VLESS) return true
+        val security = profile.security?.trim()?.lowercase().orEmpty()
+        if (security.isNotBlank() && security != "none") return true
+
+        val host = profile.server?.trim().orEmpty().removePrefix("[").removeSuffix("]")
+        val isIpLiteral = host.matches(Regex("""^[0-9.]+$""")) || host.contains(":")
+        if (!isIpLiteral) return true
+
+        val address = runCatching { java.net.InetAddress.getByName(host) }.getOrNull()
+            ?: return false
+        return address.isSiteLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress
+    }
+
     private fun findBestKianNetServer() {
         viewModelScope.launch(ioDispatcher) {
             try {
                 val servers = loadGroup(KIANET_FREE_GROUP_ID, forceRefresh = true)
                     .filter { MmkvManager.isKianNetFreeServer(it.guid) }
+                    .filter { isSafeForAutomaticSelection(it.profile) }
                 if (servers.isEmpty()) {
-                    toastError("ابتدا کانفیگ‌های رایگان KianNet را دریافت کنید")
+                    toastError("کانفیگ رایگان سالمی برای انتخاب خودکار پیدا نشد؛ کانفیگ‌ها را به‌روزرسانی کنید")
                     return@launch
                 }
+                autoPickCandidateGuids = servers.map { it.guid }.toSet()
 
                 setSelectedSubscriptionId(KIANET_FREE_GROUP_ID)
                 savedStateHandle[SEARCH_QUERY_KEY] = ""
@@ -1183,9 +1204,15 @@ class MainViewModel(
 
         viewModelScope.launch(ioDispatcher) {
             if (shouldSelectBest) {
+                val eligibleGuids = autoPickCandidateGuids
                 val best = groupUiFlows[KIANET_FREE_GROUP_ID]?.value?.servers
-                    ?.filter { MmkvManager.isKianNetFreeServer(it.guid) && it.testDelayMillis > 0L }
+                    ?.filter {
+                        it.guid in eligibleGuids &&
+                            MmkvManager.isKianNetFreeServer(it.guid) &&
+                            it.testDelayMillis > 0L
+                    }
                     ?.minByOrNull { it.testDelayMillis }
+                autoPickCandidateGuids = emptySet()
                 if (best != null) {
                     updateSelectedGuid(best.guid)
                     toast("بهترین سرور KianNet انتخاب شد · پینگ ${best.testDelayMillis} ms")
