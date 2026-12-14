@@ -14,7 +14,9 @@ data class KianNetQuotaSnapshot(
     val remainingMs: Long,
     val dailyLimitMs: Long,
     val active: Boolean = false,
-    val exhausted: Boolean = false
+    val exhausted: Boolean = false,
+    val sessionEnded: Boolean = false,
+    val policyBlocked: Boolean = false
 )
 
 object KianNetCloudClient {
@@ -136,7 +138,9 @@ object KianNetCloudClient {
             data.optLong("remainingMs"),
             data.optLong("dailyLimitMs", 4_200_000L),
             active = data.optBoolean("active"),
-            exhausted = data.optBoolean("exhausted") || data.optLong("remainingMs") <= 0L
+            exhausted = data.optBoolean("exhausted") || data.optLong("remainingMs") <= 0L,
+            sessionEnded = data.optBoolean("sessionEnded"),
+            policyBlocked = data.optBoolean("policyBlocked")
         )
     }
 
