@@ -164,10 +164,24 @@ fun MainScreen(
                 } else {
                     null
                 }
-                freeQuotaServerRemainingMs = serverRemaining
-                freeQuotaRemainingMs = serverRemaining
+                val syncNow = android.os.SystemClock.elapsedRealtime()
+                val previousRemaining = freeQuotaServerRemainingMs
+                val previousSync = freeQuotaSyncElapsed
+                val locallyProjected = if (freeQuotaServerActive && previousRemaining != null && previousSync > 0L) {
+                    (previousRemaining - (syncNow - previousSync).coerceAtLeast(0L)).coerceAtLeast(0L)
+                } else {
+                    null
+                }
+                // While a session is active, never let a delayed/stale response add time back.
+                val reconciledRemaining = if (snapshot.active && serverRemaining != null && locallyProjected != null) {
+                    minOf(serverRemaining, locallyProjected)
+                } else {
+                    serverRemaining
+                }
+                freeQuotaServerRemainingMs = reconciledRemaining
+                freeQuotaRemainingMs = reconciledRemaining
                 freeQuotaServerActive = snapshot.active
-                freeQuotaSyncElapsed = android.os.SystemClock.elapsedRealtime()
+                freeQuotaSyncElapsed = syncNow
             }
             // Reconcile with the server regularly; reconnecting never waits for this interval
             // because isRunning is a key and the first request above is immediate.
