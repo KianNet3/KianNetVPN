@@ -74,8 +74,9 @@ jobs:
 
       - name: Stage versioned universal APK
         run: |
+          rm -rf dist/2.4.6
           mkdir -p dist/2.4.6
-          APK=$(find V2rayNG/app/build/outputs/apk/playstore/debug -maxdepth 1 -type f -name '*universal.apk' -print -quit)
+          APK=$(find V2rayNG/app/build/outputs/apk/playstore/debug -maxdepth 1 -type f -name '*.apk' -print -quit)
           test -n "$APK"
           cp "$APK" dist/2.4.6/KianNet-VPN_2.4.6_universal.apk
 
