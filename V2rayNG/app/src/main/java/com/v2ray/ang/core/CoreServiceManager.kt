@@ -20,7 +20,6 @@ import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.KianNetCloudClient
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
@@ -106,11 +105,6 @@ object CoreServiceManager {
         }
 
         val selectedGuid = MmkvManager.getSelectServer()
-        if (selectedGuid != null && !KianNetFreeQuotaManager.canStart(selectedGuid)) {
-            NotificationManager.showKianNetFreeQuotaNotification(true)
-            serviceControl?.get()?.stopService()
-            return false
-        }
 
         try {
             doStartCoreLoop(service, vpnInterface)
@@ -171,10 +165,6 @@ object CoreServiceManager {
             error("Core failed to start")
         }
 
-        KianNetFreeQuotaManager.start(guid) { exhausted ->
-            NotificationManager.showKianNetFreeQuotaNotification(exhausted)
-            serviceControl?.get()?.stopService()
-        }
         // The admin API owns the authoritative daily quota. Start one server session
         // after the tunnel is actually running, then heartbeat it until disconnect.
         if (!isReload && MmkvManager.isKianNetFreeServer(guid)) {
@@ -243,7 +233,6 @@ object CoreServiceManager {
      * @return True if the core was stopped successfully, false otherwise.
      */
     fun stopCoreLoop(): Boolean {
-        KianNetFreeQuotaManager.stop()
         cloudQuotaJob?.cancel()
         cloudQuotaJob = null
         val stoppingGuid = MmkvManager.getSelectServer()
