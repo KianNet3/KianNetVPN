@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material3.Text
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -38,6 +41,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
@@ -374,11 +378,7 @@ fun MainScreen(
                             ),
                         contentAlignment = Alignment.Center
                     ) {
-                        val connectionColor = if (isRunning) {
-                            androidx.compose.ui.graphics.Color(0xFF4F9BFF)
-                        } else {
-                            androidx.compose.ui.graphics.Color(0xFF8B5CF6)
-                        }
+                        val connectionColor = androidx.compose.ui.graphics.Color(0xFF168CFF)
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
@@ -386,7 +386,7 @@ fun MainScreen(
                         ) {
                             Text(
                                 "KianNet",
-                                color = androidx.compose.ui.graphics.Color(0xFFFF8500),
+                                color = androidx.compose.ui.graphics.Color(0xFF168CFF),
                                 style = androidx.compose.material3.MaterialTheme.typography.headlineLarge
                             )
                             Text(
@@ -399,12 +399,13 @@ fun MainScreen(
                                 modifier = Modifier
                                     .size(150.dp)
                                     .clip(CircleShape)
-                                    .background(connectionColor.copy(alpha = 0.13f))
+                                     .shadow(18.dp, CircleShape)
+                                    .background(androidx.compose.ui.graphics.Color(0xFF101A2D), CircleShape)
                                     .border(3.dp, connectionColor, CircleShape)
                                     .clickable { onAction(MainAction.ToggleService) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("⏻", color = connectionColor, fontSize = 78.sp)
+                                Icon(imageVector = Icons.Filled.PowerSettingsNew, contentDescription = "اتصال", tint = connectionColor, modifier = Modifier.size(86.dp))
                             }
                             androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                             Text(
@@ -604,7 +605,8 @@ fun MainScreen(
                         showImportMenu = false
                     },
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
+                         .align(Alignment.BottomEnd)
+                        .heightIn(max = 560.dp)
                         .padding(bottom = bottomBarHeight)
                 ) {
                     ImportMenuContent(
