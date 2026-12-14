@@ -4,29 +4,70 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Soft neon halo; the glyph stays within roughly 60% of the canvas. -->
+
+    <!-- Deep 3D shadow -->
     <path
-        android:pathData="M25,20 H44 V42 L66,20 H88 L59,52 L89,88 H66 L44,62 V88 H25 Z"
-        android:fillColor="#00000000"
-        android:strokeColor="#668B5CFF"
-        android:strokeWidth="8"
+        android:pathData="M25,22 L43,22 L43,43 L67,22 L88,22 L60,52 L89,85 L67,85 L43,61 L43,85 L25,85 Z"
+        android:fillColor="#090A45"
+        android:strokeColor="#090A45"
+        android:strokeWidth="4"
         android:strokeLineJoin="round" />
+
+    <!-- Main glossy K -->
     <path
-        android:pathData="M25,20 H44 V42 L66,20 H88 L59,52 L89,88 H66 L44,62 V88 H25 Z"
-        android:strokeColor="#A6B9FFFF"
-        android:strokeWidth="3"
+        android:pathData="M22,17 L42,17 L42,42 L68,17 L91,17 L60,50 L91,88 L67,88 L42,61 L42,88 L22,88 Z"
+        android:strokeColor="#1426F5"
+        android:strokeWidth="2"
         android:strokeLineJoin="round">
         <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="26"
-                android:startY="24"
-                android:endX="86"
-                android:endY="84">
-                <item android:color="#168CFF" android:offset="0.0" />
-                <item android:color="#5865F2" android:offset="0.52" />
-                <item android:color="#A855F7" android:offset="1.0" />
+            <gradient android:type="linear" android:startX="28" android:startY="20" android:endX="82" android:endY="88">
+                <item android:color="#10E9FF" android:offset="0.0" />
+                <item android:color="#064BFF" android:offset="0.38" />
+                <item android:color="#1800C9" android:offset="0.67" />
+                <item android:color="#C000FF" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
+
+    <!-- Glossy cyan bevels -->
+    <path
+        android:pathData="M25,20 L39,20 L39,48 L67,20 L85,20 L56,50 L40,66 L40,84 L25,84 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#18E9FF"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M46,58 L68,83 L86,83"
+        android:fillColor="#00000000"
+        android:strokeColor="#F04BFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Sweeping blue-purple orbit, crossing in front of the K -->
+    <path
+        android:pathData="M5,73 C22,63 48,54 76,40 C94,31 101,18 91,11 C83,5 72,8 65,12 C83,7 96,14 94,26 C91,43 66,56 39,68 C16,78 8,86 16,94 C24,101 39,99 47,96 C27,102 10,97 6,88 C2,82 2,77 5,73 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#0800A8"
+        android:strokeWidth="5"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M5,73 C22,63 48,54 76,40 C94,31 101,18 91,11 C83,5 72,8 65,12 C83,7 96,14 94,26 C91,43 66,56 39,68 C16,78 8,86 16,94 C24,101 39,99 47,96"
+        android:fillColor="#00000000"
+        android:strokeColor="#168CFF"
+        android:strokeWidth="2.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M7,77 C28,66 55,55 79,42 C94,34 99,23 93,16"
+        android:fillColor="#00000000"
+        android:strokeColor="#19E8FF"
+        android:strokeWidth="1"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M9,84 C17,94 31,97 43,95"
+        android:fillColor="#00000000"
+        android:strokeColor="#E42BFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round" />
 </vector>
