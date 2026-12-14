@@ -83,5 +83,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KianNet-VPN-2.4.6-universal
-          path: dist/2.4.6/
+          path: dist/
           if-no-files-found: error
