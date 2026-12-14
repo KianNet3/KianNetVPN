@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
-import com.v2ray.ang.handler.KianNetFreeQuotaManager
+import com.v2ray.ang.handler.KianNetCloudClient
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -72,6 +72,8 @@ import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 import coil3.compose.AsyncImage
 import android.content.Intent
@@ -116,43 +118,28 @@ fun MainScreen(
     val currentServerLabel = remember(selectedGuid) { formatKianNetServerLabel(selectedGuid) }
     var pingRequested by rememberSaveable { mutableStateOf(false) }
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
+    var deviceCode by remember { mutableStateOf("در حال دریافت...") }
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        deviceCode = runCatching {
+            withContext(Dispatchers.IO) { KianNetCloudClient.deviceCode(context) }
+        }.getOrElse { "در دسترس نیست" }
+    }
 
     LaunchedEffect(isRunning, selectedGuid) {
         val guid = selectedGuid
-        if (guid.isNullOrBlank() ||
-            !MmkvManager.isKianNetFreeServer(guid) ||
-            !KianNetFreeQuotaManager.isEnabled()
-        ) {
-            KianNetFreeQuotaManager.stop()
+        if (guid.isNullOrBlank() || !MmkvManager.isKianNetFreeServer(guid)) {
             freeQuotaRemainingMs = null
             return@LaunchedEffect
         }
-
-        if (!isRunning) {
-            KianNetFreeQuotaManager.stop()
-            freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
-            return@LaunchedEffect
-        }
-
-        KianNetFreeQuotaManager.start(guid) { totalExhausted ->
-            val remainingMinutes = KianNetFreeQuotaManager.remainingMs() / 60_000L
-            onAction(MainAction.ToggleService)
-            mainViewModel.toastError(
-                if (totalExhausted) {
-                    "سهمیه روزانه پوشه رایگان تمام شد؛ سهمیه فردا ساعت ۰۰:۰۰ شارژ می‌شود"
-                } else {
-                    "زمان اتصال اول تمام شد؛ $remainingMinutes دقیقه باقی مانده است. برای اتصال دوم دوباره وصل شوید"
-                }
-            )
-        }
-
-        try {
-            while (true) {
-                freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
-                delay(1000L)
+        while (true) {
+            runCatching {
+                withContext(Dispatchers.IO) { KianNetCloudClient.quotaStatus(context) }
+            }.onSuccess { snapshot ->
+                freeQuotaRemainingMs = snapshot.remainingMs.coerceAtLeast(0L)
             }
-        } finally {
-            KianNetFreeQuotaManager.stop()
+            delay(if (isRunning) 10_000L else 20_000L)
         }
     }
     val doubleColumnDisplay = uiState.doubleColumnDisplay
@@ -473,10 +460,15 @@ fun MainScreen(
                                 color = connectionColor,
                                 style = androidx.compose.material3.MaterialTheme.typography.titleMedium
                             )
+                            Text(
+                                "کد دستگاه شما: $deviceCode",
+                                color = androidx.compose.ui.graphics.Color(0xFF9B7CFF),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                            )
                             freeQuotaRemainingMs?.let { remaining ->
                                 val seconds = remaining.coerceAtLeast(0L) / 1000L
                                 Text(
-                                    "سهمیه رایگان: %02d:%02d".format(seconds / 60L, seconds % 60L),
+                                    "سهمیه باقی‌مانده: %02d:%02d".format(seconds / 60L, seconds % 60L),
                                     color = androidx.compose.ui.graphics.Color(0xFF4F9BFF)
                                 )
                             }
