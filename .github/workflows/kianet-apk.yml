@@ -70,11 +70,18 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew :app:assemblePlaystoreDebug
+          ./gradlew :app:assemblePlaystoreDebug -PKIANNET_UNIVERSAL_ONLY=true
+
+      - name: Stage versioned universal APK
+        run: |
+          mkdir -p dist/2.4.6
+          APK=$(find V2rayNG/app/build/outputs/apk/playstore/debug -maxdepth 1 -type f -name '*universal.apk' -print -quit)
+          test -n "$APK"
+          cp "$APK" dist/2.4.6/KianNet-VPN_2.4.6_universal.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KianNet-VPN-2.4.6-preview
-          path: V2rayNG/app/build/outputs/apk/playstore/debug/*.apk
+          name: KianNet-VPN-2.4.6-universal
+          path: dist/2.4.6/
           if-no-files-found: error
