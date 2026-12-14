@@ -77,9 +77,11 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 
 private data class RemoteAd(
+    val id: Int,
     val text: String,
     val imageUrl: String,
-    val durationSeconds: Int
+    val durationSeconds: Int,
+    val repeatMinutes: Int
 )
 
 private data class RemoteAnnouncement(
