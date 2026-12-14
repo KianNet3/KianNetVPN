@@ -22,9 +22,10 @@ android {
         versionName = "2.4.6"
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
+        val universalOnly = providers.gradleProperty("KIANNET_UNIVERSAL_ONLY").orNull == "true"
         splits {
             abi {
-                isEnable = true
+                isEnable = !universalOnly
                 reset()
                 if (!abiFilterList.isNullOrEmpty()) {
                     include(*abiFilterList.toTypedArray())
