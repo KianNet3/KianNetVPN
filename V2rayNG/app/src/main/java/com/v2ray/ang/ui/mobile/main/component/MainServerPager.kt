@@ -566,7 +566,7 @@ private fun ServerListItem(
                 Text(
                     testResult,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (row.testDelayMillis < 0L) colorPingRed else colorPing,
+                    color = if (row.testDelayMillis < 0L) Color(0xFFFFA12B) else Color(0xFF20D66B),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
