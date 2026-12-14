@@ -57,6 +57,7 @@ object CoreServiceManager {
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val cloudQuotaScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var cloudQuotaJob: Job? = null
+    private var cloudQuotaStopJob: Job? = null
 
     @Volatile
     private var isReloading = false
@@ -197,6 +198,8 @@ object CoreServiceManager {
         cloudQuotaJob?.cancel()
         cloudQuotaJob = cloudQuotaScope.launch {
             try {
+                cloudQuotaStopJob?.join()
+                cloudQuotaStopJob = null
                 val started = KianNetCloudClient.startQuota(service)
                 if (started.unlimited) return@launch
                 while (isActive && isRunning() && MmkvManager.isKianNetFreeServer(guid)) {
@@ -236,7 +239,7 @@ object CoreServiceManager {
         val stoppingGuid = MmkvManager.getSelectServer()
         val stoppingService = getService()
         if (stoppingService != null && stoppingGuid != null && MmkvManager.isKianNetFreeServer(stoppingGuid)) {
-            cloudQuotaScope.launch { KianNetCloudClient.stopQuota(stoppingService) }
+            cloudQuotaStopJob = cloudQuotaScope.launch { KianNetCloudClient.stopQuota(stoppingService) }
         }
         connectionTestScope.coroutineContext.cancelChildren()
         val service = stoppingService ?: return false
