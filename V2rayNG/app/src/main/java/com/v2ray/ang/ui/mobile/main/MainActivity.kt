@@ -35,7 +35,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
-import com.v2ray.ang.handler.KianNetCloudClient
+import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
@@ -100,7 +100,6 @@ open class MainActivity : HelperBaseComponentActivity() {
     private val remoteAnnouncementState = mutableStateOf<RemoteAnnouncement?>(null)
     private val remoteUpdateState = mutableStateOf<RemoteUpdateRequirement?>(null)
     private var homeAd: RemoteAd? = null
-    @Volatile private var quotaCheckInProgress = false
 
     private val policyClient = OkHttpClient.Builder()
         .callTimeout(8, TimeUnit.SECONDS)
@@ -299,28 +298,8 @@ open class MainActivity : HelperBaseComponentActivity() {
                 return
             }
         }
-        if (MmkvManager.isKianNetFreeServer(selectedGuid)) {
-            if (!KianNetCloudClient.isConfigured()) {
-                toast("اتصال سرور سهمیه هنوز برای این نسخه تنظیم نشده است.")
-                return
-            }
-            if (quotaCheckInProgress) return
-            quotaCheckInProgress = true
-            Thread {
-                val result = runCatching { KianNetCloudClient.quotaStatus(this) }
-                runOnUiThread {
-                    quotaCheckInProgress = false
-                    result.onSuccess { quota ->
-                        if (quota.remainingMs <= 0L) {
-                            toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
-                        } else {
-                            launchV2RayService()
-                        }
-                    }.onFailure { error ->
-                        toast(error.message ?: "ارتباط با سرور سهمیه برقرار نشد.")
-                    }
-                }
-            }.start()
+        if (MmkvManager.isKianNetFreeServer(selectedGuid) && !KianNetFreeQuotaManager.canStart(selectedGuid)) {
+            toast("سهمیه روزانه پوشه رایگان KianNet تمام شده است")
             return
         }
         launchV2RayService()
@@ -340,6 +319,11 @@ open class MainActivity : HelperBaseComponentActivity() {
             runOnUiThread {
                 result.onSuccess { data ->
                     val settings = data.optJSONObject("settings") ?: JSONObject()
+                    KianNetFreeQuotaManager.configure(
+                        enabled = settings.optBoolean("freeQuotaEnabled", true),
+                        totalMinutes = settings.optInt("freeQuotaTotalMinutes", 70),
+                        firstSessionMinutes = settings.optInt("freeQuotaFirstSessionMinutes", 40)
+                    )
                     val maintenance = settings.optBoolean("maintenance", false)
                     val blocked = settings.optBoolean("publicBlocked", false)
                     val serviceEnabled = settings.optBoolean("serviceEnabled", true)
