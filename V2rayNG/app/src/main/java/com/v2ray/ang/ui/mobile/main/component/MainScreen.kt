@@ -118,6 +118,7 @@ fun MainScreen(
     val currentServerLabel = remember(selectedGuid) { formatKianNetServerLabel(selectedGuid) }
     var pingRequested by rememberSaveable { mutableStateOf(false) }
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
+    var freeQuotaServerRemainingMs by remember { mutableStateOf<Long?>(null) }
     var freeQuotaSyncElapsed by remember { mutableStateOf(0L) }
     var freeQuotaServerActive by remember { mutableStateOf(false) }
     var deviceCode by remember { mutableStateOf("در حال دریافت...") }
@@ -135,6 +136,7 @@ fun MainScreen(
         val guid = selectedGuid
         if (guid.isNullOrBlank() || !MmkvManager.isKianNetFreeServer(guid)) {
             freeQuotaRemainingMs = null
+            freeQuotaServerRemainingMs = null
             freeQuotaServerActive = false
             freeQuotaSyncElapsed = 0L
             return@LaunchedEffect
@@ -143,7 +145,8 @@ fun MainScreen(
             runCatching {
                 withContext(Dispatchers.IO) { KianNetCloudClient.quotaStatus(context) }
             }.onSuccess { snapshot ->
-                freeQuotaRemainingMs = if (snapshot.enabled) snapshot.remainingMs.coerceAtLeast(0L) else null
+                freeQuotaServerRemainingMs = if (snapshot.enabled) snapshot.remainingMs.coerceAtLeast(0L) else null
+                freeQuotaRemainingMs = freeQuotaServerRemainingMs
                 freeQuotaServerActive = snapshot.active
                 freeQuotaSyncElapsed = android.os.SystemClock.elapsedRealtime()
             }
@@ -156,7 +159,7 @@ fun MainScreen(
         if (!isRunning || !freeQuotaServerActive || guid.isNullOrBlank() ||
             !MmkvManager.isKianNetFreeServer(guid)) return@LaunchedEffect
         while (true) {
-            val base = freeQuotaRemainingMs
+            val base = freeQuotaServerRemainingMs
             if (base != null && freeQuotaSyncElapsed > 0L) {
                 val elapsed = (android.os.SystemClock.elapsedRealtime() - freeQuotaSyncElapsed).coerceAtLeast(0L)
                 freeQuotaRemainingMs = (base - elapsed).coerceAtLeast(0L)
