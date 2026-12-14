@@ -122,7 +122,7 @@ fun MainTopBar(
                         modifier = Modifier
                             .size(43.dp)
                             .background(
-                                KianNetOrange,
+                                KianNetPurple,
                                 RoundedCornerShape(13.dp)
                             ),
                         contentAlignment = Alignment.Center
@@ -155,13 +155,13 @@ fun MainTopBar(
                     Spacer(modifier = Modifier.weight(1f))
                     if (showConfigActions) {
                         IconButton(onClick = onSearchClick, modifier = Modifier.size(36.dp)) {
-                            Icon(painter = painterResource(R.drawable.ic_search_24dp), contentDescription = "جست‌وجو", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                            Icon(painter = painterResource(R.drawable.ic_search_24dp), contentDescription = "جست‌وجو", tint = KianNetPurple, modifier = Modifier.size(21.dp))
                         }
                         IconButton(onClick = onAddClick, modifier = Modifier.size(36.dp)) {
-                            Icon(painter = painterResource(R.drawable.ic_add_24dp), contentDescription = "افزودن", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                            Icon(painter = painterResource(R.drawable.ic_add_24dp), contentDescription = "افزودن", tint = KianNetPurple, modifier = Modifier.size(21.dp))
                         }
                         IconButton(onClick = onMoreClick, modifier = Modifier.size(36.dp)) {
-                            Icon(painter = painterResource(R.drawable.ic_more_vert_24dp), contentDescription = "بیشتر", tint = KianNetOrange, modifier = Modifier.size(21.dp))
+                            Icon(painter = painterResource(R.drawable.ic_more_vert_24dp), contentDescription = "بیشتر", tint = KianNetPurple, modifier = Modifier.size(21.dp))
                         }
                     }
                 }
@@ -176,7 +176,7 @@ fun MainTopBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(2.dp),
-                color = KianNetOrange,
+                color = KianNetPurple,
                 trackColor = KianNetBlack
             )
         }
