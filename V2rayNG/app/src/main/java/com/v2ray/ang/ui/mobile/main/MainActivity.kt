@@ -386,7 +386,8 @@ open class MainActivity : HelperBaseComponentActivity() {
                         LauncherManager.stopService(this@MainActivity)
                         toast(remoteConnectionBlockMessage)
                     }
-                    val statusAnnouncement = if (maintenance || blocked || !serviceEnabled || publicMessage.isNotBlank()) {
+                    val statusAnnouncement = if (maintenance || blocked || !serviceEnabled ||
+                        publicMessage.isNotBlank() || maintenanceMessage.isNotBlank()) {
                         RemoteAnnouncement(
                             "وضعیت سرویس KianNet",
                             listOf(maintenanceMessage, publicMessage).filter { it.isNotBlank() }
