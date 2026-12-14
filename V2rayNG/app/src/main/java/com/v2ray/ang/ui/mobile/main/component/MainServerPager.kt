@@ -112,10 +112,17 @@ internal fun buildServerRowUiModel(
     displayRemarks: String = server.profile.remarks,
 ): ServerRowUiModel {
     val profile = server.profile
+    val allGuids = MmkvManager.decodeAllServerList()
+    val serial = (allGuids.indexOf(server.guid) + 1).coerceAtLeast(1)
+    val flag = displayRemarks.codePoints().toArray().toList()
+        .windowed(2).firstOrNull { pair -> pair.all { cp -> cp in 0x1F1E6..0x1F1FF } }
+        ?.let { String(Character.toChars(it[0])) + String(Character.toChars(it[1])) }
+        .orEmpty()
+    val numberedRemarks = "${if (flag.isNotEmpty()) "$flag " else ""}KianNet ${serial.toString().padStart(3, '0')}"
     return ServerRowUiModel(
         guid = server.guid,
         profile = profile,
-        remarks = displayRemarks,
+        remarks = numberedRemarks,
         statistics = profile.description.nullIfBlank()
             ?: AngConfigManager.generateDescription(profile),
         typeDescription = serverProtocolDescription(profile),
