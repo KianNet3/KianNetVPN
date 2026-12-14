@@ -20,6 +20,9 @@ data class KianNetQuotaSnapshot(
 object KianNetCloudClient {
     private const val TOKEN_KEY = "KIANNET_CLOUD_DEVICE_TOKEN"
     private const val DEVICE_KEY = "KIANNET_CLOUD_ANDROID_ID"
+    private const val API_URL_KEY = "KIANNET_CLOUD_API_URL"
+    private const val API_URL_TIME_KEY = "KIANNET_CLOUD_API_URL_TIME"
+    private const val CONFIG_URL = "https://kiannet3.github.io/KianNet-Panel-2.4.6/api-config.json"
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
         .connectTimeout(6, TimeUnit.SECONDS)
@@ -31,9 +34,21 @@ object KianNetCloudClient {
     fun isConfigured(): Boolean = BuildConfig.KIANNET_API_BASE_URL.trim().startsWith("https://")
 
     private fun baseUrl(): String {
-        val value = BuildConfig.KIANNET_API_BASE_URL.trim().trimEnd('/')
-        check(value.startsWith("https://")) { "آدرس سرور سهمیه در این نسخه تنظیم نشده است." }
-        return value
+        val compiled = BuildConfig.KIANNET_API_BASE_URL.trim().trimEnd('/')
+        if (compiled.startsWith("https://")) return compiled
+        val cached = MmkvManager.decodeSettingsString(API_URL_KEY).orEmpty().trim().trimEnd('/')
+        val cachedAt = MmkvManager.decodeSettingsLong(API_URL_TIME_KEY, 0L)
+        if (cached.startsWith("https://") && System.currentTimeMillis() - cachedAt < 300_000L) return cached
+        val configRequest = Request.Builder().url(CONFIG_URL).get().build()
+        val remote = client.newCall(configRequest).execute().use { response ->
+            check(response.isSuccessful) { "تنظیمات اتصال KianNet دریافت نشد." }
+            val json = JSONObject(response.body?.string().orEmpty())
+            json.optString("workerUrl").trim().trimEnd('/')
+        }
+        check(remote.startsWith("https://")) { "سرور سهمیه KianNet هنوز منتشر یا تنظیم نشده است." }
+        MmkvManager.encodeSettings(API_URL_KEY, remote)
+        MmkvManager.encodeSettings(API_URL_TIME_KEY, System.currentTimeMillis())
+        return remote
     }
 
     private fun androidId(context: Context): String {
