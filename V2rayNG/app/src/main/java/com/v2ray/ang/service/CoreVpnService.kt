@@ -25,6 +25,7 @@ import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.extension.toast
 import com.v2ray.ang.root.RootLanSharing
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
@@ -346,11 +347,18 @@ class CoreVpnService : VpnService(), ServiceControl {
                         try {
                             val state = KianNetCloudClient.heartbeat(this)
                             if (!state.active || state.exhausted || state.remainingMs <= 0L) {
+                                when {
+                                    state.sessionEnded -> toast("۴۰ دقیقه اول تمام شد؛ برای استفاده از ۳۰ دقیقه باقی‌مانده دوباره وصل شو.")
+                                    state.exhausted -> toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شد.")
+                                    state.policyBlocked -> toast("اتصال طبق تنظیمات پنل متوقف شد.")
+                                    else -> toast("اتصال این دستگاه از پنل متوقف شد.")
+                                }
                                 LogUtil.w(AppConfig.TAG, "KianNet cloud quota ended; stopping VPN")
                                 stopAllService()
                             }
                         } catch (e: Exception) {
                             LogUtil.e(AppConfig.TAG, "KianNet quota heartbeat failed; stopping VPN safely", e)
+                            toast("ارتباط با سرور سهمیه قطع شد؛ اتصال متوقف شد.")
                             stopAllService()
                         }
                     }, 10, 10, TimeUnit.SECONDS)
