@@ -26,12 +26,12 @@ import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.main.MainAction
 
-private val KianOrange = Color(0xFFFF8500)
+private val KianPurple = Color(0xFF8B5CF6)
 private val KianGreen = Color(0xFF35C98A)
-private val KianBlack = Color(0xFF080808)
-private val KianPanel = Color(0xFF141414)
-private val KianPanelRaised = Color(0xFF1B1B1B)
-private val KianMuted = Color(0xFFAAAAAA)
+private val KianBlack = Color(0xFF070812)
+private val KianPanel = Color(0xFF11152A)
+private val KianPanelRaised = Color(0xFF1A2040)
+private val KianMuted = Color(0xFF9BA8D0)
 
 @Composable
 fun MainBottomBar(
@@ -75,7 +75,7 @@ fun MainBottomBar(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(RoundedCornerShape(11.dp))
-                        .background(KianOrange),
+                        .background(KianPurple),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("K", color = KianBlack, fontSize = 24.sp, fontWeight = FontWeight.Black)
@@ -85,7 +85,7 @@ fun MainBottomBar(
                     Text("کانال رسمی KianNet", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text("اخبار، اطلاعیه‌ها و کانفیگ‌های رایگان", color = KianMuted, fontSize = 10.sp)
                 }
-                Text("مشاهده", color = KianOrange, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("مشاهده", color = KianPurple, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -108,14 +108,14 @@ fun MainBottomBar(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (selected) KianOrange.copy(alpha = 0.12f) else Color.Transparent)
+                        .background(if (selected) KianPurple.copy(alpha = 0.12f) else Color.Transparent)
                         .clickable { onQuickTabSelected(tab) }
                         .padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(icon, color = if (selected) KianOrange else KianMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(label, color = if (selected) KianOrange else KianMuted, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                    Text(icon, color = if (selected) KianPurple else KianMuted, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(label, color = if (selected) KianPurple else KianMuted, fontSize = 9.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
                 }
             }
             Column(
