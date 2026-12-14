@@ -28,7 +28,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 
-private val KianNetOrange = Color(0xFFFF8500)
+private val KianNetBlue = Color(0xFF168CFF)
+private val KianNetPurple = Color(0xFF7047E8)
 private val KianNetBlack = Color(0xFF080808)
 private val KianNetMuted = Color(0xFFB8B8B8)
 
@@ -86,7 +87,7 @@ fun MainTopBar(
                     value = searchQuery,
                     onValueChange = onSearchQueryChange,
                     singleLine = true,
-                    cursorBrush = SolidColor(KianNetOrange),
+                    cursorBrush = SolidColor(KianNetBlue),
                     textStyle = TextStyle(
                         color = Color.White,
                         fontSize = 16.sp
@@ -128,7 +129,7 @@ fun MainTopBar(
                     ) {
                         Text(
                             text = "K",
-                            color = KianNetBlack,
+                            color = Color.White,
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Black
                         )
