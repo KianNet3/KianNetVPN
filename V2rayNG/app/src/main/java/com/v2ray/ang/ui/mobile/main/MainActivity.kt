@@ -103,6 +103,22 @@ open class MainActivity : HelperBaseComponentActivity() {
     @Volatile private var remoteConnectionBlocked = false
     @Volatile private var remoteConnectionBlockMessage = "سرویس KianNet موقتاً در دسترس نیست."
     private val cloudPolicyHandler = Handler(Looper.getMainLooper())
+    private val configRefreshHandler = Handler(Looper.getMainLooper())
+    private val configRefreshRunnable = object : Runnable {
+        override fun run() {
+            val interval = KianNetRemoteSettings.freeConfigRefreshIntervalMs()
+            val now = System.currentTimeMillis()
+            val last = MmkvManager.decodeSettingsLong("KIANNET_LAST_AUTO_CONFIG_REFRESH", 0L)
+            val state = mainViewModel.uiState.value
+            if (last == 0L) {
+                MmkvManager.encodeSettings("KIANNET_LAST_AUTO_CONFIG_REFRESH", now)
+            } else if (now - last >= interval && !state.isRunning && state.selectedGroupId == "KIANNET_FREE_CONFIGS") {
+                MmkvManager.encodeSettings("KIANNET_LAST_AUTO_CONFIG_REFRESH", now)
+                mainViewModel.onAction(MainAction.FetchKianNetServers)
+            }
+            configRefreshHandler.postDelayed(this, 60_000L)
+        }
+    }
     private val cloudPolicyRefresh = object : Runnable {
         override fun run() {
             refreshCloudPolicy()
@@ -159,12 +175,15 @@ open class MainActivity : HelperBaseComponentActivity() {
         mainViewModel.onAction(MainAction.Initialize)
         cloudPolicyHandler.removeCallbacks(cloudPolicyRefresh)
         cloudPolicyHandler.post(cloudPolicyRefresh)
+        configRefreshHandler.removeCallbacks(configRefreshRunnable)
+        configRefreshHandler.postDelayed(configRefreshRunnable, 60_000L)
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
     }
 
     override fun onPause() {
         cloudPolicyHandler.removeCallbacks(cloudPolicyRefresh)
+        configRefreshHandler.removeCallbacks(configRefreshRunnable)
         super.onPause()
     }
 
@@ -172,6 +191,8 @@ open class MainActivity : HelperBaseComponentActivity() {
         super.onResume()
         cloudPolicyHandler.removeCallbacks(cloudPolicyRefresh)
         cloudPolicyHandler.post(cloudPolicyRefresh)
+        configRefreshHandler.removeCallbacks(configRefreshRunnable)
+        configRefreshHandler.postDelayed(configRefreshRunnable, 60_000L)
     }
 
     override fun onNewIntent(intent: Intent) {
