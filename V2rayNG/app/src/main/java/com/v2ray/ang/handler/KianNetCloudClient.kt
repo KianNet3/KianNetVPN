@@ -101,7 +101,7 @@ object KianNetCloudClient {
             if (!response.isSuccessful) {
                 val message = data.optString("message").ifBlank {
                     when (data.optString("error")) {
-                        "daily_quota_exhausted", "quota_exhausted" -> "سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است."
+                        "daily_quota_exhausted", "quota_exhausted" -> "سهمیه روزانه شما تمام شده است."
                         "app_update_required" -> "برای ادامه، برنامه را به‌روزرسانی کن."
                         "device_disabled", "device_auth_failed" -> "دسترسی این دستگاه مسدود شده است."
                         else -> "خطای سرور KianNet: HTTP ${response.code}"
@@ -195,7 +195,7 @@ object KianNetCloudClient {
         val data = request("/v1/start", "POST", JSONObject(), id, secret)
         if (!data.optBoolean("started")) {
             when (data.optString("error")) {
-                "daily_quota_exhausted" -> error("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
+                "daily_quota_exhausted" -> error("سهمیه روزانه شما تمام شده است.")
                 "already_connected" -> error("اتصال سهمیه‌ای این دستگاه از قبل فعال است.")
                 else -> error("شروع سهمیه از سرور تأیید نشد.")
             }
