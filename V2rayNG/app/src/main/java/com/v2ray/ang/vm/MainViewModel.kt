@@ -1143,7 +1143,7 @@ class MainViewModel(
         val message = TestServiceMessage(
             key = AppConfig.MSG_MEASURE_CONFIG_START,
             subscriptionId = groupId,
-            serverGuids = if (uiState.value.searchQuery.isNotEmpty()) serverGuids else emptyList(),
+            serverGuids = if (serversOverride != null || uiState.value.searchQuery.isNotEmpty()) serverGuids else emptyList(),
             onlyTcp = onlyTcp
         )
         _uiState.update {
@@ -1184,16 +1184,15 @@ class MainViewModel(
 
     fun testCurrentServerRealPing() {
         val guid = uiState.value.selectedGuid ?: return
-        if (selectedPingPending || uiState.value.isTesting) return
-        selectedPingPending = true
-        _uiState.update { it.copy(isTesting = true) }
-        sendMsg2TestService(
-            TestServiceMessage(
-                key = AppConfig.MSG_MEASURE_CONFIG_START,
-                serverGuids = listOf(guid)
-            ),
-            selectedPingRequestId
-        )
+        if (uiState.value.isTesting) return
+        val selected = currentServers().firstOrNull { it.guid == guid }
+        if (selected == null) {
+            toastError("سرور انتخاب‌شده در فهرست فعلی پیدا نشد؛ دوباره انتخابش کن.")
+            return
+        }
+        // Reuse the tracked batch pipeline so a manual single-server ping always
+        // receives result/finish events and cannot leave the Ping control stuck.
+        testAllRealPing(serversOverride = listOf(selected))
     }
 
     private fun onTestsFinished(requestId: String) {
