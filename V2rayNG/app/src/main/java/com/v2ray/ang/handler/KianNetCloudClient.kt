@@ -31,7 +31,7 @@ object KianNetCloudClient {
         .callTimeout(10, TimeUnit.SECONDS)
         .build()
 
-    fun isConfigured(): Boolean = BuildConfig.KIANNET_API_BASE_URL.trim().startsWith("https://")
+    fun isConfigured(): Boolean = true
 
     private fun baseUrl(): String {
         val compiled = BuildConfig.KIANNET_API_BASE_URL.trim().trimEnd('/')
