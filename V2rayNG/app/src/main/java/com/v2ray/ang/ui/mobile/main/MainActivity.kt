@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.KianNetCloudClient
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.AppConfig
