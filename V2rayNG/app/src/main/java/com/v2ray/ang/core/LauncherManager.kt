@@ -79,6 +79,11 @@ object LauncherManager {
                 error(context.getString(R.string.app_tile_first_use))
             }
 
+        if (MmkvManager.isKianNetFreeServer(guid) && !SettingsManager.isVpnMode()) {
+            context.toast("کانفیگ رایگان KianNet فقط در حالت VPN قابل استفاده است.")
+            return
+        }
+
         val config = MmkvManager.decodeServerConfig(guid)
             ?: run {
                 LogUtil.e(AppConfig.TAG, "LauncherManager: Failed to decode server config")
