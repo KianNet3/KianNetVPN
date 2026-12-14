@@ -106,6 +106,8 @@ class MainViewModel(
 
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
     private val livePingRequestId = "KIANNET_LIVE_PING"
+    private val selectedPingRequestId = "KIANNET_SELECTED_SERVER_PING"
+    @Volatile private var selectedPingPending = false
     @Volatile private var livePingRequestPending = false
     private val defaultDispatcher: CoroutineDispatcher = Dispatchers.Default
     private val preloadDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
@@ -272,8 +274,12 @@ class MainViewModel(
             }
 
             is MainServiceEvent.MeasureConfigSuccess -> {
-                val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
-                queueTestResult(event.result, request)
+                if (event.requestId == selectedPingRequestId) {
+                    _uiState.update { it.copy(livePingMillis = event.result.delayMillis.takeIf { value -> value >= 0L }) }
+                } else {
+                    val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
+                    queueTestResult(event.result, request)
+                }
             }
 
             is MainServiceEvent.MeasureConfigNotify -> {
@@ -283,6 +289,11 @@ class MainViewModel(
             }
 
             is MainServiceEvent.MeasureConfigFinish -> {
+                if (event.requestId == selectedPingRequestId) {
+                    selectedPingPending = false
+                    _uiState.update { it.copy(isTesting = false) }
+                    return
+                }
                 val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
                 val scheduledFlush = testResultFlushJob
                 testResultFlushJob = viewModelScope.launch {
@@ -298,7 +309,10 @@ class MainViewModel(
             }
 
             is MainServiceEvent.MeasureConfigCancelled -> {
-                if (testRequests.completeBulk(event.requestId) != null) {
+                if (event.requestId == selectedPingRequestId) {
+                    selectedPingPending = false
+                    _uiState.update { it.copy(isTesting = false) }
+                } else if (testRequests.completeBulk(event.requestId) != null) {
                     cancelPendingTestResults()
                     resetTestStatus()
                 }
@@ -1147,9 +1161,17 @@ class MainViewModel(
 
 
     fun testCurrentServerRealPing() {
-        if (!uiState.value.isRunning) return
-        _uiState.update { it.copy(isTesting = true, status = MainStatus.Testing) }
-        testCurrentServerRealPingService("")
+        val guid = uiState.value.selectedGuid ?: return
+        if (selectedPingPending || uiState.value.isTesting) return
+        selectedPingPending = true
+        _uiState.update { it.copy(isTesting = true) }
+        sendMsg2TestService(
+            TestServiceMessage(
+                key = AppConfig.MSG_MEASURE_CONFIG_START,
+                serverGuids = listOf(guid)
+            ),
+            selectedPingRequestId
+        )
     }
 
     private fun onTestsFinished(requestId: String) {
