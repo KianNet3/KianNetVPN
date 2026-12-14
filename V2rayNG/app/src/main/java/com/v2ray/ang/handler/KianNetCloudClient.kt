@@ -7,7 +7,9 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 data class KianNetQuotaSnapshot(
@@ -21,10 +23,11 @@ data class KianNetQuotaSnapshot(
 
 object KianNetCloudClient {
     private const val TOKEN_KEY = "KIANNET_CLOUD_DEVICE_TOKEN"
-    private const val DEVICE_KEY = "KIANNET_CLOUD_ANDROID_ID"
+    private const val DEVICE_KEY = "KIANNET_CLOUD_DEVICE_ID"
     private const val API_URL_KEY = "KIANNET_CLOUD_API_URL"
     private const val API_URL_TIME_KEY = "KIANNET_CLOUD_API_URL_TIME"
     private const val CONFIG_URL = "https://kiannet3.github.io/KianNet-Panel-2.4.6/api-config.json"
+    private const val API_VERSION_CODE = "769"
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
         .connectTimeout(6, TimeUnit.SECONDS)
@@ -34,6 +37,10 @@ object KianNetCloudClient {
         .build()
 
     fun isConfigured(): Boolean = true
+
+    private fun sha256(value: String): String =
+        MessageDigest.getInstance("SHA-256").digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
 
     private fun baseUrl(): String {
         val compiled = BuildConfig.KIANNET_API_BASE_URL.trim().trimEnd('/')
@@ -45,9 +52,9 @@ object KianNetCloudClient {
         val remote = client.newCall(configRequest).execute().use { response ->
             check(response.isSuccessful) { "تنظیمات اتصال KianNet دریافت نشد." }
             val json = JSONObject(response.body?.string().orEmpty())
-            json.optString("workerUrl").trim().trimEnd('/')
+            json.optString("apiUrl").ifBlank { json.optString("workerUrl") }.trim().trimEnd('/')
         }
-        check(remote.startsWith("https://")) { "سرور سهمیه KianNet هنوز منتشر یا تنظیم نشده است." }
+        check(remote.startsWith("https://")) { "سرور KianNet هنوز در فایل تنظیمات پنل معرفی نشده است." }
         MmkvManager.encodeSettings(API_URL_KEY, remote)
         MmkvManager.encodeSettings(API_URL_TIME_KEY, System.currentTimeMillis())
         return remote
@@ -59,12 +66,26 @@ object KianNetCloudClient {
         return id
     }
 
-    private fun request(path: String, method: String, body: JSONObject?, token: String? = null, id: String? = null): JSONObject {
+    private fun identity(context: Context): Pair<String, String> {
+        val rawId = androidId(context)
+        // Stable across reinstall on the same Android installation; the server stores only hashes.
+        val id = "kn246_" + sha256("kiannet-device-id:" + rawId).take(32)
+        val secret = sha256("kiannet-246-device-secret:" + rawId)
+        return id to secret
+    }
+
+    private fun request(
+        path: String,
+        method: String,
+        body: JSONObject? = null,
+        deviceId: String? = null,
+        deviceSecret: String? = null
+    ): JSONObject {
         val builder = Request.Builder().url(baseUrl() + path)
             .header("Accept", "application/json")
-            .header("X-App-Version", BuildConfig.VERSION_NAME)
-        if (token != null) builder.header("Authorization", "Bearer $token")
-        if (id != null) builder.header("X-Android-ID", id)
+            .header("X-KianNet-Version-Code", API_VERSION_CODE)
+        if (deviceId != null) builder.header("X-Device-ID", deviceId)
+        if (deviceSecret != null) builder.header("X-Device-Secret", deviceSecret)
         if (body != null) builder.header("Content-Type", "application/json")
         when (method) {
             "POST" -> builder.post((body ?: JSONObject()).toString().toRequestBody(jsonType))
@@ -77,9 +98,9 @@ object KianNetCloudClient {
             if (!response.isSuccessful) {
                 val message = data.optString("message").ifBlank {
                     when (data.optString("error")) {
-                        "quota_exhausted" -> "سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است."
-                        "service_unavailable" -> "سرویس فعلاً غیرفعال یا در حال تعمیر است."
-                        "unauthorized" -> "دسترسی این دستگاه مسدود شده است."
+                        "daily_quota_exhausted", "quota_exhausted" -> "سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است."
+                        "app_update_required" -> "برای ادامه، برنامه را به‌روزرسانی کن."
+                        "device_disabled", "device_auth_failed" -> "دسترسی این دستگاه مسدود شده است."
                         else -> "خطای سرور KianNet: HTTP ${response.code}"
                     }
                 }
@@ -89,65 +110,98 @@ object KianNetCloudClient {
         }
     }
 
-    private fun register(context: Context): Pair<String, String> {
-        val id = androidId(context)
-        val data = request("/api/v1/quota/register", "POST", JSONObject().put("androidId", id))
-        val token = data.optString("token")
-        check(token.isNotBlank()) { "توکن دستگاه از سرور دریافت نشد." }
-        MmkvManager.encodeSettings(TOKEN_KEY, token)
-        MmkvManager.encodeSettings(DEVICE_KEY, id)
-        return id to token
-    }
-
     private fun auth(context: Context): Pair<String, String> {
-        val id = androidId(context)
+        val (id, secret) = identity(context)
         val cachedId = MmkvManager.decodeSettingsString(DEVICE_KEY)
-        var token = MmkvManager.decodeSettingsString(TOKEN_KEY)
-        if (cachedId != id || token.isNullOrBlank()) return register(context)
-        return id to token
+        val cachedSecret = MmkvManager.decodeSettingsString(TOKEN_KEY)
+        if (cachedId != id || cachedSecret != secret) {
+            val registered = request(
+                "/v1/register",
+                "POST",
+                JSONObject().put("deviceId", id).put("deviceSecret", secret)
+            )
+            check(registered.optBoolean("registered")) { "ثبت دستگاه در سرور KianNet انجام نشد." }
+            MmkvManager.encodeSettings(DEVICE_KEY, id)
+            MmkvManager.encodeSettings(TOKEN_KEY, secret)
+        }
+        return id to secret
     }
 
-    fun bootstrap(): JSONObject = request("/api/v1/app/bootstrap", "GET", null)
+    fun bootstrap(): JSONObject {
+        val policy = request("/v1/policy", "GET")
+        val settings = JSONObject()
+            .put("serviceEnabled", policy.optBoolean("enabled", true))
+            .put("maintenance", policy.optBoolean("maintenance", false))
+            .put("publicBlocked", policy.optBoolean("blocked", false))
+            .put("publicMessage", policy.optString("message"))
+            .put("maintenanceMessage", policy.optString("message"))
+            .put("forceUpdate", policy.optBoolean("forceUpdate", false))
+            .put("minimumVersion", policy.optString("minimumVersion", "2.4.6"))
+            .put("updateUrl", policy.optString("updateUrl"))
+        val broadcasts = JSONArray()
+        if (policy.optBoolean("announcementEnabled", false)) {
+            val message = policy.optString("announcementText")
+            if (message.isNotBlank()) broadcasts.put(JSONObject().put("message", message))
+        }
+        val ads = JSONArray()
+        if (policy.optBoolean("adEnabled", false)) {
+            val body = policy.optString("adText")
+            val image = policy.optString("adImageUrl")
+            if (body.isNotBlank() || image.isNotBlank()) {
+                ads.put(JSONObject().put("id", 1).put("title", "KianNet")
+                    .put("body", body).put("image_url", image).put("placement", "home")
+                    .put("repeat_minutes", 0))
+            }
+        }
+        return JSONObject().put("settings", settings).put("broadcasts", broadcasts)
+            .put("ads", ads).put("serverTime", System.currentTimeMillis().toString())
+    }
 
     fun quotaStatus(context: Context): KianNetQuotaSnapshot {
-        register(context)
-        val (id, token) = auth(context)
-        val data = request("/api/v1/quota/status", "POST", JSONObject(), token, id)
+        val (id, secret) = auth(context)
+        val data = request("/v1/status", "GET", deviceId = id, deviceSecret = secret)
         return KianNetQuotaSnapshot(
             data.optLong("remainingMs"),
-            data.optLong("dailyLimitMs", 4_200_000L),
-            data.optBoolean("active")
+            data.optLong("totalMs", 4_200_000L),
+            active = data.optBoolean("active"),
+            exhausted = data.optLong("remainingMs") <= 0L
         )
     }
 
     fun startQuota(context: Context): KianNetQuotaSnapshot {
-        register(context)
-        val (id, token) = auth(context)
-        val data = request("/api/v1/quota/start", "POST", JSONObject(), token, id)
+        val (id, secret) = auth(context)
+        val data = request("/v1/start", "POST", JSONObject(), id, secret)
+        if (!data.optBoolean("started")) {
+            when (data.optString("error")) {
+                "daily_quota_exhausted" -> error("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
+                "already_connected" -> error("اتصال سهمیه‌ای این دستگاه از قبل فعال است.")
+                else -> error("شروع سهمیه از سرور تأیید نشد.")
+            }
+        }
         return KianNetQuotaSnapshot(
             data.optLong("remainingMs"),
-            data.optLong("dailyLimitMs", 4_200_000L),
-            active = data.optBoolean("started")
+            data.optLong("remainingMs") + data.optLong("usedMs"),
+            active = true
         )
     }
 
     fun heartbeat(context: Context): KianNetQuotaSnapshot {
-        val (id, token) = auth(context)
-        val data = request("/api/v1/quota/heartbeat", "POST", JSONObject(), token, id)
+        val (id, secret) = auth(context)
+        val data = request("/v1/heartbeat", "POST", JSONObject(), id, secret)
         return KianNetQuotaSnapshot(
             data.optLong("remainingMs"),
-            data.optLong("dailyLimitMs", 4_200_000L),
+            data.optLong("remainingMs") + data.optLong("usedMs"),
             active = data.optBoolean("active"),
-            exhausted = data.optBoolean("exhausted") || data.optLong("remainingMs") <= 0L,
-            sessionEnded = data.optBoolean("sessionEnded"),
+            exhausted = data.optLong("remainingMs") <= 0L,
+            sessionEnded = data.optBoolean("limitReached"),
             policyBlocked = data.optBoolean("policyBlocked")
         )
     }
 
     fun stopQuota(context: Context) {
         runCatching {
-            val (id, token) = auth(context)
-            request("/api/v1/quota/stop", "POST", JSONObject(), token, id)
+            val (id, secret) = auth(context)
+            request("/v1/stop", "POST", JSONObject(), id, secret)
         }
     }
 }
