@@ -459,7 +459,7 @@ fun MainScreen(
                                 modifier = Modifier.size(230.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                ConnectionLightningOverlay(isActive = connectionFlash)
+                                ConnectionLightningOverlay(isConnecting = isConnecting && !isRunning, isConnectedFlash = connectionFlash)
                                 Box(
                                     modifier = Modifier
                                         .size(150.dp)
@@ -783,22 +783,27 @@ private fun formatKianNetServerLabel(guid: String?): String? {
 }
 
 @Composable
-private fun ConnectionLightningOverlay(isActive: Boolean) {
+private fun ConnectionLightningOverlay(
+    isConnecting: Boolean,
+    isConnectedFlash: Boolean
+) {
+    val effectMode = when {
+        isConnectedFlash -> 2
+        isConnecting -> 1
+        else -> 0
+    }
     var pulse by remember { mutableIntStateOf(0) }
-    LaunchedEffect(isActive) {
-        if (isActive) {
-            pulse++
-            delay(1_000L)
-        }
+    LaunchedEffect(effectMode) {
+        if (effectMode != 0) pulse++
     }
     Canvas(modifier = Modifier.fillMaxSize()) {
-        if (!isActive) return@Canvas
-        val random = Random(pulse * 7919 + 31)
+        if (effectMode == 0) return@Canvas
         val centerX = size.width / 2f
         val centerY = size.height / 2f
-        val green = Color(0xFF20F078)
-        val core = Color(0xFFB8FFD1)
-        // Main jagged bolt with several distinct branches, drawn behind the power key.
+        val boltColor = if (effectMode == 1) Color(0xFFB45CFF) else Color(0xFF20F078)
+        val coreColor = if (effectMode == 1) Color(0xFFE9D5FF) else Color(0xFFB8FFD1)
+        // Purple while the user-requested connection is in progress; green only for
+        // the one-second confirmation flash after the VPN actually becomes active.
         val main = Path().apply {
             moveTo(centerX - 5f, centerY - size.height * 0.48f)
             lineTo(centerX + 13f, centerY - size.height * 0.16f)
@@ -806,9 +811,9 @@ private fun ConnectionLightningOverlay(isActive: Boolean) {
             lineTo(centerX + 10f, centerY + size.height * 0.12f)
             lineTo(centerX - 12f, centerY + size.height * 0.48f)
         }
-        drawPath(main, green.copy(alpha = 0.28f), style = Stroke(width = 24f))
-        drawPath(main, green.copy(alpha = 0.95f), style = Stroke(width = 8f))
-        drawPath(main, core, style = Stroke(width = 2.5f))
+        drawPath(main, boltColor.copy(alpha = 0.28f), style = Stroke(width = 24f))
+        drawPath(main, boltColor.copy(alpha = 0.95f), style = Stroke(width = 8f))
+        drawPath(main, coreColor, style = Stroke(width = 2.5f))
         val branches = listOf(
             listOf(Offset(centerX + 4f, centerY - size.height * 0.25f), Offset(centerX + size.width * 0.30f, centerY - size.height * 0.39f), Offset(centerX + size.width * 0.43f, centerY - size.height * 0.35f)),
             listOf(Offset(centerX + 2f, centerY - size.height * 0.02f), Offset(centerX - size.width * 0.30f, centerY - size.height * 0.13f), Offset(centerX - size.width * 0.43f, centerY - size.height * 0.08f)),
@@ -821,8 +826,8 @@ private fun ConnectionLightningOverlay(isActive: Boolean) {
                 lineTo(points[1].x, points[1].y)
                 lineTo(points[2].x, points[2].y)
             }
-            drawPath(branch, green.copy(alpha = 0.85f), style = Stroke(width = 5f))
-            drawPath(branch, core, style = Stroke(width = 1.6f))
+            drawPath(branch, boltColor.copy(alpha = 0.85f), style = Stroke(width = 5f))
+            drawPath(branch, coreColor, style = Stroke(width = 1.6f))
         }
     }
 }
