@@ -104,8 +104,6 @@ object CoreServiceManager {
             return false
         }
 
-        val selectedGuid = MmkvManager.getSelectServer()
-
         try {
             doStartCoreLoop(service, vpnInterface)
             return true
