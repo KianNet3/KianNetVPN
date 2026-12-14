@@ -171,7 +171,7 @@ fun MainScreen(
             }
             // Reconcile with the server regularly; reconnecting never waits for this interval
             // because isRunning is a key and the first request above is immediate.
-            delay(5_000L)
+            delay(1_000L)
         }
     }
 
