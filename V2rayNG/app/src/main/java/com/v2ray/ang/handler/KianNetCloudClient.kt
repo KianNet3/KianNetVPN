@@ -28,7 +28,7 @@ object KianNetCloudClient {
     private const val DEVICE_KEY = "KIANNET_CLOUD_DEVICE_ID"
     private const val API_URL_KEY = "KIANNET_CLOUD_API_URL"
     private const val API_URL_TIME_KEY = "KIANNET_CLOUD_API_URL_TIME"
-    private const val CONFIG_URL = "https://kiannet3.github.io/KianNet-Panel-2.4.6/api-config.json"
+    // Bootstrap configuration is hosted by the 2.4.6 admin panel; its apiUrl points to the shared admin/device API.\n    private const val CONFIG_URL = "https://kiannet3.github.io/KianNet-Panel-2.4.6/api-config.json"
     private const val API_VERSION_CODE = "769"
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
