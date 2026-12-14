@@ -102,15 +102,15 @@ class CoreVpnService : VpnService(), ServiceControl {
                 val quotaResult = runCatching { KianNetCloudClient.startQuota(this) }
                 mainHandler.post {
                     quotaResult.onSuccess { quota ->
-                        cloudQuotaSessionStarted = true
-                        if (quota.remainingMs <= 0L) {
+                        cloudQuotaSessionStarted = !quota.unlimited
+                        if (!quota.unlimited && quota.remainingMs <= 0L) {
                             toast("سهمیه روزانه ۷۰ دقیقه‌ای تمام شده است.")
                             stopCloudQuota()
                             unlockStart()
                             stopSelf()
                             return@onSuccess
                         }
-                        startCloudQuotaHeartbeat()
+                        if (!quota.unlimited) startCloudQuotaHeartbeat()
                         if (!setupVpnService()) {
                             stopCloudQuota()
                             unlockStart()
