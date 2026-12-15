@@ -575,10 +575,17 @@ class MainViewModel(
             buildServerRowUiModel(
                 server = server,
                 subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty(),
-                // All KianNet free servers have one branded display name.
-                // Dedicated/purchased configs retain their original source name.
-                displayRemarks = if (server.guid in freeServerGuids) "🇺🇸KianNet001"
-                    else server.profile.remarks
+                // Free nodes keep their exact flag and KianNet node number,
+                // without exposing any upstream channel/provider text.
+                displayRemarks = if (server.guid in freeServerGuids) {
+                    val source = server.profile.remarks
+                    val flag = source.codePoints().toArray().toList().windowed(2)
+                        .firstOrNull { pair -> pair.all { it in 0x1F1E6..0x1F1FF } }
+                        ?.joinToString("") { String(Character.toChars(it)) }.orEmpty()
+                    val number = Regex("KianNet\\s*0*(\\d+)", RegexOption.IGNORE_CASE)
+                        .find(source)?.groupValues?.getOrNull(1)
+                    if (number != null) "${flag}KianNet${number}" else "🇺🇸KianNet001"
+                } else server.profile.remarks
             )
         }
     }
