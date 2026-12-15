@@ -100,6 +100,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     private val remoteAdState = mutableStateOf<RemoteAd?>(null)
     private val remoteAnnouncementState = mutableStateOf<RemoteAnnouncement?>(null)
     private val remoteUpdateState = mutableStateOf<RemoteUpdateRequirement?>(null)
+    @Volatile private var remotePolicyReady = false
     @Volatile private var remoteConnectionBlocked = false
     @Volatile private var remoteConnectionBlockMessage = "سرویس KianNet موقتاً در دسترس نیست."
     private val cloudPolicyHandler = Handler(Looper.getMainLooper())
@@ -342,6 +343,10 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun startV2RayNow() {
+        if (!remotePolicyReady) {
+            toast("در حال دریافت تنظیمات پنل KianNet؛ چند لحظه دیگر دوباره تلاش کن.")
+            return
+        }
         if (remoteConnectionBlocked) {
             toast(remoteConnectionBlockMessage)
             return
@@ -391,6 +396,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             val result = runCatching { KianNetCloudClient.bootstrap() }
             runOnUiThread {
                 result.onSuccess { data ->
+                    remotePolicyReady = true
                     val settings = data.optJSONObject("settings") ?: JSONObject()
                     val maintenance = settings.optBoolean("maintenance", false)
                     val blocked = settings.optBoolean("publicBlocked", false)
