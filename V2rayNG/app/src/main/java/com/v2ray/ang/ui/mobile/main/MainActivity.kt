@@ -127,6 +127,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
     private var homeAd: RemoteAd? = null
     @Volatile private var quotaCheckInProgress = false
+    @Volatile private var autoConnectInProgress = false
 
     private val policyClient = OkHttpClient.Builder()
         .callTimeout(8, TimeUnit.SECONDS)
@@ -290,6 +291,20 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun handleFabAction() {
         if (mainViewModel.uiState.value.isRunning) {
             LauncherManager.stopService(this)
+            return
+        }
+        val state = mainViewModel.uiState.value
+        if (state.selectedGroupId == "KIANNET_FREE_CONFIGS") {
+            if (autoConnectInProgress) return
+            autoConnectInProgress = true
+            toast("در حال بررسی پینگ سرورها...")
+            mainViewModel.findBestKianNetServerForAutoConnect { found ->
+                runOnUiThread {
+                    autoConnectInProgress = false
+                    if (found) requestServiceStart()
+                    else toast("هیچ سرور سبزی پیدا نشد؛ اتصال انجام نشد.")
+                }
+            }
         } else {
             requestServiceStart()
         }
