@@ -215,8 +215,9 @@ object KianNetCloudClient {
     }
 
     fun quotaStatus(context: Context): KianNetQuotaSnapshot {
-        // Pull the latest admin policy before checking a previously registered device.
-        bootstrap()
+        // Quota reads use the authenticated device API directly. Panel presentation/config
+        // policy is refreshed separately by bootstrap(); a GitHub policy fetch must never
+        // become a prerequisite for opening or recovering a VPN quota session.
         val (id, secret) = auth(context)
         val data = request("/v1/status", "GET", deviceId = id, deviceSecret = secret)
         val remaining = requiredServerLong(data, "remainingMs")
@@ -229,8 +230,9 @@ object KianNetCloudClient {
     }
 
     fun startQuota(context: Context): KianNetQuotaSnapshot {
-        // Refresh global quota policy immediately before opening a session.
-        bootstrap()
+        // The device API is authoritative for quota enforcement. Do not gate VPN startup
+        // on the separate GitHub-hosted UI/config policy document; bootstrap() refreshes it
+        // independently and may be temporarily unavailable.
         val (id, secret) = auth(context)
         val data = try {
             request("/v1/start", "POST", JSONObject(), id, secret)
