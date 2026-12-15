@@ -613,13 +613,7 @@ class MainViewModel(
                 displayRemarks = if (
                     groupId == KIANET_FREE_GROUP_ID && server.guid in freeServerGuids
                 ) {
-                    val source = server.profile.remarks
-                    val flag = source.codePoints().toArray().toList().windowed(2)
-                        .firstOrNull { pair -> pair.all { it in 0x1F1E6..0x1F1FF } }
-                        ?.joinToString("") { String(Character.toChars(it)) }
-                        .orEmpty()
-                        .ifBlank { "🇺🇸" }
-                    "${flag}KianNet${(index + 1).toString().padStart(3, '0')}"
+                    formatKianNetFreeLabel(server.profile.remarks, index + 1)
                 } else server.profile.remarks
             )
         }
