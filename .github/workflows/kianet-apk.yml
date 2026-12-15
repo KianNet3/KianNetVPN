@@ -9,6 +9,7 @@ on:
       - kian-sync-2.4.3
       - kian-release-2.4.5
       - kian-release-2.4.6-preview
+      - kian-panel-controlled-final
 
 permissions:
   contents: write
