@@ -283,6 +283,11 @@ class MainViewModel(
                 } else {
                     val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
                     queueTestResult(event.result, request)
+                    if (uiState.value.selectedGuid == event.result.guid) {
+                        _uiState.update {
+                            it.copy(livePingMillis = event.result.delayMillis.takeIf { value -> value > 0L })
+                        }
+                    }
 
                     // Auto-connect must stop on the FIRST successful probe, not after
                     // the batch/finish event. The next server is only scheduled by
@@ -854,10 +859,20 @@ class MainViewModel(
 
                 val (count, countSub) = result
                 if (count > 0 || countSub > 0) {
-                    setSelectedSubscriptionId("KIANNET_FREE_CONFIGS")
+                    val freeGroupId = "KIANNET_FREE_CONFIGS"
+                    val freeGuids = MmkvManager.decodeServerList(freeGroupId)
+                    val previousGuid = uiState.value.selectedGuid ?: getSelectServer()
+                    val chosenGuid = previousGuid?.takeIf { it in freeGuids }
+                        ?: if (previousGuid.isNullOrBlank() || uiState.value.selectedGroupId == freeGroupId) {
+                            freeGuids.firstOrNull()
+                        } else {
+                            previousGuid
+                        }
+                    setSelectedSubscriptionId(freeGroupId)
                     _uiState.update {
-                        it.copy(selectedGroupId = "KIANNET_FREE_CONFIGS")
+                        it.copy(selectedGroupId = freeGroupId)
                     }
+                    chosenGuid?.let { updateSelectedGuid(it) }
                     if (count > 0) {
                         toast(getString(R.string.title_import_config_count, count))
                     }
@@ -1155,9 +1170,13 @@ class MainViewModel(
         }
     }
 
-    fun testAllRealPing(onlyTcp: Boolean = false, serversOverride: List<ServersCache>? = null) {
+    fun testAllRealPing(
+        onlyTcp: Boolean = false,
+        serversOverride: List<ServersCache>? = null,
+        groupIdOverride: String? = null
+    ) {
         cancelAllPing()
-        val groupId = uiState.value.selectedGroupId
+        val groupId = groupIdOverride ?: uiState.value.selectedGroupId
         val servers = serversOverride ?: currentServers()
         if (servers.isEmpty()) {
             return
@@ -1221,14 +1240,33 @@ class MainViewModel(
     fun testCurrentServerRealPing() {
         val guid = uiState.value.selectedGuid ?: return
         if (uiState.value.isTesting) return
-        val selected = currentServers().firstOrNull { it.guid == guid }
-        if (selected == null) {
-            toastError("سرور انتخاب‌شده در فهرست فعلی پیدا نشد؛ دوباره انتخابش کن.")
-            return
+
+        // Resolve the selected profile from its actual subscription, not whichever
+        // group happens to be visible. This keeps the home Ping button working for
+        // manually selected KianNet free nodes too.
+        viewModelScope.launch(ioDispatcher) {
+            try {
+                val profile = decodeServerConfig(guid)
+                if (profile == null) {
+                    toastError("سرور انتخاب‌شده پیدا نشد؛ فهرست کانفیگ‌ها را به‌روزرسانی کن.")
+                    return@launch
+                }
+                val groupId = locateProfileGroupId(profile.subscriptionId, uiState.value.groups)
+                    ?: if (MmkvManager.isKianNetFreeServer(guid)) KIANET_FREE_GROUP_ID
+                    else uiState.value.selectedGroupId
+                val selected = loadGroup(groupId).firstOrNull { it.guid == guid }
+                if (selected == null) {
+                    toastError("سرور انتخاب‌شده در فهرست پیدا نشد؛ دوباره انتخابش کن.")
+                    return@launch
+                }
+                testAllRealPing(serversOverride = listOf(selected), groupIdOverride = groupId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Manual home ping failed", error)
+                toastError("گرفتن پینگ سرور ناموفق بود")
+            }
         }
-        // Reuse the tracked batch pipeline so a manual single-server ping always
-        // receives result/finish events and cannot leave the Ping control stuck.
-        testAllRealPing(serversOverride = listOf(selected))
     }
 
     private fun onTestsFinished(requestId: String) {
