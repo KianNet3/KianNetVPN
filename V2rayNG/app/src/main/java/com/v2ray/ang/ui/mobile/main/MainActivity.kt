@@ -567,7 +567,9 @@ open class MainActivity : HelperBaseComponentActivity() {
                 return
             }
             mainViewModel.updateSelectedGuid(guid)
-            LauncherManager.restartService(this)
+            // Selecting a profile while disconnected must only change/persist selection.
+            // Restart the VPN service only when an existing connection needs the new node.
+            if (running) LauncherManager.restartService(this)
         }
     }
 
