@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.KianNetCloudClient
 import com.v2ray.ang.handler.KianNetRemoteSettings
+import com.v2ray.ang.handler.formatKianNetFreeLabel
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
@@ -812,14 +813,7 @@ private fun formatKianNetServerLabel(guid: String?): String? {
     // Only the dedicated KianNet Free group receives KianNet numbering.
     val freeServers = MmkvManager.decodeServerList("KIANNET_FREE_CONFIGS")
     val serial = freeServers.indexOf(guid).takeIf { it >= 0 }?.plus(1) ?: return profile.remarks
-    val raw = profile.remarks.orEmpty()
-    val flag = raw.codePoints().toArray().toList()
-        .windowed(2)
-        .firstOrNull { pair -> pair.all { cp -> cp in 0x1F1E6..0x1F1FF } }
-        ?.let { String(Character.toChars(it[0])) + String(Character.toChars(it[1])) }
-        .orEmpty()
-
-    return "${if (flag.isNotEmpty()) "$flag " else ""}KianNet ${serial.toString().padStart(3, '0')}"
+    return formatKianNetFreeLabel(profile.remarks.orEmpty(), serial)
 }
 
 @Composable
