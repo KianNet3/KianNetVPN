@@ -116,7 +116,7 @@ fun MainScreen(
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
     val currentServerLabel = remember(selectedGuid) { formatKianNetServerLabel(selectedGuid) }
-    var pingRequested by rememberSaveable { mutableStateOf(false) }
+    // The home ping is always visible; its value comes directly from the latest probe.
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
     var freeQuotaServerRemainingMs by remember { mutableStateOf<Long?>(null) }
     var freeQuotaSyncElapsed by remember { mutableStateOf(0L) }
@@ -505,14 +505,17 @@ fun MainScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text("Ping", color = Color.White, fontSize = 12.sp)
-                                    if (pingRequested) {
-                                        androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
-                                        Text(
-                                            if (uiState.isTesting) "..." else (uiState.livePingMillis?.let { "$it ms" } ?: "-- ms"),
-                                            color = Color.White.copy(alpha = 0.72f),
-                                            fontSize = 10.sp
-                                        )
-                                    }
+                                    androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+                                    Text(
+                                        when {
+                                            uiState.isTesting -> "درحال تست..."
+                                            uiState.livePingMillis != null -> "${uiState.livePingMillis} ms"
+                                            else -> "-- ms"
+                                        },
+                                        color = if (uiState.livePingMillis != null) Color(0xFF20D66B) else Color.White.copy(alpha = 0.78f),
+                                        fontSize = 11.sp,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                                    )
                                 }
                             }
                             Text(
