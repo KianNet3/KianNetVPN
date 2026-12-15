@@ -782,7 +782,9 @@ fun MainScreen(
 
 private fun formatKianNetServerLabel(guid: String?): String? {
     if (guid.isNullOrBlank()) return null
-    // Show the exact name provided by the imported config/subscription.
+    // Free servers always show the KianNet brand, never upstream channel/provider names.
+    if (MmkvManager.isKianNetFreeServer(guid)) return "🇺🇸KianNet001"
+    // Dedicated/imported configs keep the exact name supplied by their owner.
     return MmkvManager.decodeServerConfig(guid)?.remarks?.takeIf { it.isNotBlank() }
 }
 
