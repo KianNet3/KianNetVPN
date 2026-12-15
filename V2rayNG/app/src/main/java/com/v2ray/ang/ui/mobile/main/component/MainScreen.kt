@@ -175,9 +175,8 @@ fun MainScreen(
             }
             // Reconcile with the server regularly; reconnecting never waits for this interval
             // because isRunning is a key and the first request above is immediate.
-            // Poll the server every 10 seconds; the on-device monotonic ticker below
-            // keeps the visible countdown updating every second without network jitter.
-            delay(10_000L)
+            // Reconcile frequently; the monotonic local ticker renders every second.
+            delay(5_000L)
         }
     }
 
@@ -186,7 +185,9 @@ fun MainScreen(
     // That prevents accumulated drift and makes process restarts/reinstalls rehydrate from server.
     LaunchedEffect(isRunning, selectedGuid, freeQuotaServerActive, freeQuotaServerRemainingMs, freeQuotaSyncElapsed) {
         val guid = selectedGuid
-        if (!isRunning || !freeQuotaServerActive || guid.isNullOrBlank() ||
+        // The VPN running state controls the visible countdown. Do not freeze the
+        // timer merely because a status poll briefly reports an inactive/stale session.
+        if (!isRunning || guid.isNullOrBlank() ||
             !MmkvManager.isKianNetFreeServer(guid)) return@LaunchedEffect
 
         val serverSnapshotMs = freeQuotaServerRemainingMs ?: return@LaunchedEffect
