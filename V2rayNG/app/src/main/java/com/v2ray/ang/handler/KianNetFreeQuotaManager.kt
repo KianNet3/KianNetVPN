@@ -14,8 +14,8 @@ object KianNetFreeQuotaManager {
     private const val KEY_ENABLED = "KIANET_FREE_QUOTA_ENABLED"
     private const val KEY_TOTAL_MINUTES = "KIANET_FREE_QUOTA_TOTAL_MINUTES"
     private const val KEY_FIRST_MINUTES = "KIANET_FREE_QUOTA_FIRST_MINUTES"
-    private const val DEFAULT_TOTAL_MINUTES = 100L
-    private const val DEFAULT_FIRST_MINUTES = 50L
+    private const val DEFAULT_TOTAL_MINUTES = 0L
+    private const val DEFAULT_FIRST_MINUTES = 0L
     private const val TICK_MS = 1000L
 
     private val lock = Any()
