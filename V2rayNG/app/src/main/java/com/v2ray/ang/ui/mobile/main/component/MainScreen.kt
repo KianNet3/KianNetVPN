@@ -782,19 +782,21 @@ fun MainScreen(
 
 private fun formatKianNetServerLabel(guid: String?): String? {
     if (guid.isNullOrBlank()) return null
-    val sourceName = MmkvManager.decodeServerConfig(guid)?.remarks?.takeIf { it.isNotBlank() }
-    // Free nodes show their actual KianNet node number and flag only.
-    if (MmkvManager.isKianNetFreeServer(guid)) {
-        val source = sourceName.orEmpty()
-        val flag = source.codePoints().toArray().toList().windowed(2)
-            .firstOrNull { pair -> pair.all { it in 0x1F1E6..0x1F1FF } }
-            ?.joinToString("") { String(Character.toChars(it)) }.orEmpty()
-        val number = Regex("KianNet\\s*0*(\\d+)", RegexOption.IGNORE_CASE)
-            .find(source)?.groupValues?.getOrNull(1)
-        return if (number != null) "${flag}KianNet${number}" else "🇺🇸KianNet001"
-    }
-    // Dedicated/imported configs keep the exact name supplied by their owner.
-    return sourceName
+
+    // Keep the home label identical to the existing foreground notification title.
+    // The notification uses the selected profile's flag and its 1-based position in
+    // MmkvManager.decodeAllServerList(); mirror that calculation without modifying it.
+    val profile = MmkvManager.decodeServerConfig(guid) ?: return null
+    val allServers = MmkvManager.decodeAllServerList()
+    val serial = allServers.indexOf(guid).takeIf { it >= 0 }?.plus(1) ?: return profile.remarks
+    val raw = profile.remarks.orEmpty()
+    val flag = raw.codePoints().toArray().toList()
+        .windowed(2)
+        .firstOrNull { pair -> pair.all { cp -> cp in 0x1F1E6..0x1F1FF } }
+        ?.let { String(Character.toChars(it[0])) + String(Character.toChars(it[1])) }
+        .orEmpty()
+
+    return "${if (flag.isNotEmpty()) "$flag " else ""}KianNet ${serial.toString().padStart(3, '0')}"
 }
 
 @Composable
