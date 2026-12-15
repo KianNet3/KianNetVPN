@@ -782,10 +782,19 @@ fun MainScreen(
 
 private fun formatKianNetServerLabel(guid: String?): String? {
     if (guid.isNullOrBlank()) return null
-    // Free servers always show the KianNet brand, never upstream channel/provider names.
-    if (MmkvManager.isKianNetFreeServer(guid)) return "🇺🇸KianNet001"
+    val sourceName = MmkvManager.decodeServerConfig(guid)?.remarks?.takeIf { it.isNotBlank() }
+    // Free nodes show their actual KianNet node number and flag only.
+    if (MmkvManager.isKianNetFreeServer(guid)) {
+        val source = sourceName.orEmpty()
+        val flag = source.codePoints().toArray().toList().windowed(2)
+            .firstOrNull { pair -> pair.all { it in 0x1F1E6..0x1F1FF } }
+            ?.joinToString("") { String(Character.toChars(it)) }.orEmpty()
+        val number = Regex("KianNet\\s*0*(\\d+)", RegexOption.IGNORE_CASE)
+            .find(source)?.groupValues?.getOrNull(1)
+        return if (number != null) "${flag}KianNet${number}" else "🇺🇸KianNet001"
+    }
     // Dedicated/imported configs keep the exact name supplied by their owner.
-    return MmkvManager.decodeServerConfig(guid)?.remarks?.takeIf { it.isNotBlank() }
+    return sourceName
 }
 
 @Composable
