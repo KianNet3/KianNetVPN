@@ -217,6 +217,7 @@ class MainViewModel(
     private var bulkTestJob: Job? = null
     @Volatile private var selectBestKianNetAfterPing = false
     @Volatile private var autoPickCandidateGuids: Set<String> = emptySet()
+    @Volatile private var autoConnectAfterPing: ((Boolean) -> Unit)? = null
 
     private val initialPageReady = CompletableDeferred<Unit>()
 
@@ -748,6 +749,11 @@ class MainViewModel(
         return address.isSiteLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress
     }
 
+    fun findBestKianNetServerForAutoConnect(onComplete: (Boolean) -> Unit) {
+        autoConnectAfterPing = onComplete
+        findBestKianNetServer()
+    }
+
     private fun findBestKianNetServer() {
         viewModelScope.launch(ioDispatcher) {
             try {
@@ -755,6 +761,8 @@ class MainViewModel(
                     .filter { MmkvManager.isKianNetFreeServer(it.guid) }
                     .filter { isSafeForAutomaticSelection(it.profile) }
                 if (servers.isEmpty()) {
+                    autoConnectAfterPing?.invoke(false)
+                    autoConnectAfterPing = null
                     toastError("کانفیگ رایگان سالمی برای انتخاب خودکار پیدا نشد؛ کانفیگ‌ها را به‌روزرسانی کنید")
                     return@launch
                 }
@@ -772,6 +780,8 @@ class MainViewModel(
                 throw cancelled
             } catch (error: Exception) {
                 selectBestKianNetAfterPing = false
+                autoConnectAfterPing?.invoke(false)
+                autoConnectAfterPing = null
                 LogUtil.e(AppConfig.TAG, "Failed to select the best KianNet server", error)
                 toastError("بررسی بهترین سرور ناموفق بود")
             }
@@ -1218,6 +1228,9 @@ class MainViewModel(
                 } else {
                     toastError("پینگ قابل استفاده‌ای پیدا نشد؛ دوباره تست کنید")
                 }
+                val connectCallback = autoConnectAfterPing
+                autoConnectAfterPing = null
+                connectCallback?.invoke(best != null)
             }
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
