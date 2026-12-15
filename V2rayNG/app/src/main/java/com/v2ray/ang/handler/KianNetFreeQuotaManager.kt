@@ -14,8 +14,6 @@ object KianNetFreeQuotaManager {
     private const val KEY_ENABLED = "KIANET_FREE_QUOTA_ENABLED"
     private const val KEY_TOTAL_MINUTES = "KIANET_FREE_QUOTA_TOTAL_MINUTES"
     private const val KEY_FIRST_MINUTES = "KIANET_FREE_QUOTA_FIRST_MINUTES"
-    private const val DEFAULT_TOTAL_MINUTES = 0L
-    private const val DEFAULT_FIRST_MINUTES = 0L
     private const val TICK_MS = 1000L
 
     private val lock = Any()
@@ -28,17 +26,17 @@ object KianNetFreeQuotaManager {
     private var ticker: Runnable? = null
 
     private fun totalLimitMs(): Long =
-        MmkvManager.decodeSettingsLong(KEY_TOTAL_MINUTES, DEFAULT_TOTAL_MINUTES)
+        MmkvManager.decodeSettingsLong(KEY_TOTAL_MINUTES, 0L)
             .coerceIn(0L, 150_000_000_000L) * 60_000L
 
     private fun firstLimitMs(): Long {
         val totalMinutes = totalLimitMs() / 60_000L
-        return MmkvManager.decodeSettingsLong(KEY_FIRST_MINUTES, DEFAULT_FIRST_MINUTES)
+        return MmkvManager.decodeSettingsLong(KEY_FIRST_MINUTES, 0L)
             .coerceIn(0L, totalMinutes) * 60_000L
     }
 
     fun isEnabled(): Boolean =
-        MmkvManager.decodeSettingsBool(KEY_ENABLED, true)
+        MmkvManager.decodeSettingsBool(KEY_ENABLED, false)
 
     /**
      * Applies the latest values received from the KianNet admin policy.
