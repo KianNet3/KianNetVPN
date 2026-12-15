@@ -152,8 +152,8 @@ object KianNetCloudClient {
         // Apply every live quota/configuration value before exposing policy to the UI.
         KianNetFreeQuotaManager.configure(
             policy.optBoolean("freeQuotaEnabled", true),
-            policy.optLong("freeQuotaTotalMinutes", 70L),
-            policy.optLong("freeQuotaFirstSessionMinutes", 40L)
+            policy.optLong("freeQuotaTotalMinutes", 100L),
+            policy.optLong("freeQuotaFirstSessionMinutes", 50L)
         )
         KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
             policy.optInt("freeConfigRefreshMinutes", 30)
