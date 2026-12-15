@@ -128,6 +128,9 @@ open class MainActivity : HelperBaseComponentActivity() {
     private var homeAd: RemoteAd? = null
     @Volatile private var quotaCheckInProgress = false
     @Volatile private var autoConnectInProgress = false
+    // A user-picked node is used directly for this connection session.
+    // The next disconnect/app launch returns to automatic first-green selection.
+    @Volatile private var manualServerSelection = false
 
     private val policyClient = OkHttpClient.Builder()
         .callTimeout(8, TimeUnit.SECONDS)
@@ -260,7 +263,10 @@ open class MainActivity : HelperBaseComponentActivity() {
                 LauncherManager.stopService(this)
                 finishAndRemoveTask()
             }
-            is MainAction.SelectServer -> setSelectServer(action.guid)
+            is MainAction.SelectServer -> {
+                setSelectServer(action.guid)
+                manualServerSelection = true
+            }
             is MainAction.EditServer -> editServer(action.guid, action.profile)
             else -> mainViewModel.onAction(action)
         }
@@ -290,11 +296,12 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun handleFabAction() {
         if (mainViewModel.uiState.value.isRunning) {
+            manualServerSelection = false
             LauncherManager.stopService(this)
             return
         }
         val state = mainViewModel.uiState.value
-        if (state.selectedGroupId == "KIANNET_FREE_CONFIGS") {
+        if (state.selectedGroupId == "KIANNET_FREE_CONFIGS" && !manualServerSelection) {
             if (autoConnectInProgress) return
             autoConnectInProgress = true
             toast("در حال بررسی پینگ سرورها...")
