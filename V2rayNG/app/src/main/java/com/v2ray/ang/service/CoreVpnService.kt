@@ -22,6 +22,7 @@ import com.v2ray.ang.core.CoreServiceManager
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.KianNetCloudClient
+import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.extension.toast
@@ -103,6 +104,7 @@ class CoreVpnService : VpnService(), ServiceControl {
                 mainHandler.post {
                     quotaResult.onSuccess { quota ->
                         cloudQuotaSessionStarted = !quota.unlimited
+                        if (!quota.unlimited) KianNetFreeQuotaManager.syncFromCloud(quota.remainingMs, quota.dailyLimitMs, true)
                         if (!quota.unlimited && quota.remainingMs <= 0L) {
                             toast("سهمیه روزانه ${quota.dailyLimitMs / 60_000L} دقیقه‌ای تمام شده است.")
                             stopCloudQuota()
@@ -369,6 +371,7 @@ class CoreVpnService : VpnService(), ServiceControl {
                 if (!cloudQuotaActive) break
                 val result = runCatching { KianNetCloudClient.heartbeat(this) }
                 result.onSuccess { snapshot ->
+                    KianNetFreeQuotaManager.syncFromCloud(snapshot.remainingMs, snapshot.dailyLimitMs, snapshot.active)
                     if (snapshot.sessionEnded || snapshot.exhausted) {
                         cloudQuotaActive = false
                         mainHandler.post {
@@ -389,6 +392,7 @@ class CoreVpnService : VpnService(), ServiceControl {
     }
 
     private fun stopCloudQuota() {
+        KianNetFreeQuotaManager.stop()
         cloudQuotaActive = false
         cloudQuotaThread?.interrupt()
         cloudQuotaThread = null
