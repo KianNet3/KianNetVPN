@@ -603,23 +603,23 @@ class MainViewModel(
         val freeServerGuids =
             MmkvManager.decodeSettingsStringSet("KIANET_FREE_SERVER_GUIDS").orEmpty()
 
-        return servers.map { server ->
+        return servers.mapIndexed { index, server ->
             buildServerRowUiModel(
                 server = server,
                 subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty(),
-                // Apply the KianNet naming rule ONLY inside the dedicated KianNet
-                // free-config folder. Imports, subscriptions, and every other group
-                // must retain the exact name supplied by their source.
+                // KianNet labels are generated only for verified free-profile GUIDs
+                // in the dedicated free folder. Every other folder (including paid
+                // and imported profiles) keeps the source remark unchanged.
                 displayRemarks = if (
                     groupId == KIANET_FREE_GROUP_ID && server.guid in freeServerGuids
                 ) {
                     val source = server.profile.remarks
                     val flag = source.codePoints().toArray().toList().windowed(2)
                         .firstOrNull { pair -> pair.all { it in 0x1F1E6..0x1F1FF } }
-                        ?.joinToString("") { String(Character.toChars(it)) }.orEmpty()
-                    val number = Regex("KianNet\\s*0*(\\d+)", RegexOption.IGNORE_CASE)
-                        .find(source)?.groupValues?.getOrNull(1)
-                    if (number != null) "${flag}KianNet${number}" else "🇺🇸KianNet001"
+                        ?.joinToString("") { String(Character.toChars(it)) }
+                        .orEmpty()
+                        .ifBlank { "🇺🇸" }
+                    "${flag}KianNet${(index + 1).toString().padStart(3, '0')}"
                 } else server.profile.remarks
             )
         }
