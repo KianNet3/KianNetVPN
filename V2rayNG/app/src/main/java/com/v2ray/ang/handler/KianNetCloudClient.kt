@@ -208,13 +208,13 @@ object KianNetCloudClient {
         bootstrap()
         val (id, secret) = auth(context)
         val data = request("/v1/status", "GET", deviceId = id, deviceSecret = secret)
-        return KianNetQuotaSnapshot(
-            requiredServerLong(data, "remainingMs"),
-            requiredServerLong(data, "totalMs"),
-            active = data.optBoolean("active"),
-            exhausted = data.optLong("remainingMs") <= 0L,
-            enabled = data.optBoolean("enabled", true)
-        )
+        val remaining = requiredServerLong(data, "remainingMs")
+        val total = requiredServerLong(data, "totalMs")
+        val active = data.optBoolean("active")
+        val enabled = data.optBoolean("enabled", true)
+        if (enabled) KianNetFreeQuotaManager.syncFromCloud(remaining, total, active)
+        return KianNetQuotaSnapshot(remaining, total, active = active,
+            exhausted = remaining <= 0L, enabled = enabled)
     }
 
     fun startQuota(context: Context): KianNetQuotaSnapshot {
@@ -249,26 +249,24 @@ object KianNetCloudClient {
                 else -> error("شروع سهمیه از سرور تأیید نشد.")
             }
         }
-        return KianNetQuotaSnapshot(
-            data.optLong("remainingMs"),
-            data.optLong("totalMs", 4_200_000L),
-            active = !data.optBoolean("unlimited", false),
-            enabled = !data.optBoolean("unlimited", false),
-            unlimited = data.optBoolean("unlimited", false)
-        )
+        val remaining = requiredServerLong(data, "remainingMs")
+        val total = requiredServerLong(data, "totalMs")
+        val unlimited = data.optBoolean("unlimited", false)
+        if (!unlimited) KianNetFreeQuotaManager.syncFromCloud(remaining, total, true)
+        return KianNetQuotaSnapshot(remaining, total,
+            active = !unlimited, enabled = !unlimited, unlimited = unlimited)
     }
 
     fun heartbeat(context: Context): KianNetQuotaSnapshot {
         val (id, secret) = auth(context)
         val data = request("/v1/heartbeat", "POST", JSONObject(), id, secret)
-        return KianNetQuotaSnapshot(
-            data.optLong("remainingMs"),
-            data.optLong("totalMs", 4_200_000L),
-            active = data.optBoolean("active"),
-            exhausted = data.optLong("remainingMs") <= 0L,
-            sessionEnded = data.optBoolean("limitReached"),
-            policyBlocked = data.optBoolean("policyBlocked")
-        )
+        val remaining = requiredServerLong(data, "remainingMs")
+        val total = requiredServerLong(data, "totalMs")
+        val active = data.optBoolean("active")
+        KianNetFreeQuotaManager.syncFromCloud(remaining, total, active)
+        return KianNetQuotaSnapshot(remaining, total, active = active,
+            exhausted = remaining <= 0L, sessionEnded = data.optBoolean("limitReached"),
+            policyBlocked = data.optBoolean("policyBlocked"))
     }
 
     fun stopQuota(context: Context) {
