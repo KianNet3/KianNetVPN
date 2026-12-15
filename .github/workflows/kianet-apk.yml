@@ -1,5 +1,5 @@
 # KianNet 2.4.5 release build, design-complete v60
-# Build trigger refresh: 2026-12-07
+# Build trigger refresh: 2026-12-15 - real server names, lightning and quota integration
 name: Build KianNet APK
 
 on:
