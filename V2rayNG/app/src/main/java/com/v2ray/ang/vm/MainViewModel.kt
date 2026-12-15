@@ -575,18 +575,9 @@ class MainViewModel(
             buildServerRowUiModel(
                 server = server,
                 subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty(),
-                displayRemarks = if (server.guid in freeServerGuids) {
-                val originalRemarks = server.profile.remarks
-                val flag = originalRemarks.codePoints().toArray().toList()
-                    .windowed(2).firstOrNull {
-                        it.all { cp -> cp in 0x1F1E6..0x1F1FF }
-                    }?.let {
-                        String(Character.toChars(it[0])) + String(Character.toChars(it[1]))
-                    }.orEmpty()
-                if (flag.isNotEmpty()) "$flag KianNet" else "KianNet"
-            } else {
-                server.profile.remarks
-            }
+                // Preserve the name supplied by the source subscription/config.
+                // KianNet ownership is tracked separately by GUID; never rewrite user labels.
+                displayRemarks = server.profile.remarks
             )
         }
     }
