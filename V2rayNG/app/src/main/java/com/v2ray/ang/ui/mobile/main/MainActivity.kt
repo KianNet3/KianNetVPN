@@ -343,20 +343,26 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun startV2RayNow() {
-        if (!remotePolicyReady) {
-            toast("در حال دریافت تنظیمات پنل KianNet؛ چند لحظه دیگر دوباره تلاش کن.")
-            return
-        }
-        if (remoteConnectionBlocked) {
-            toast(remoteConnectionBlockMessage)
-            return
-        }
         val selectedGuid = mainViewModel.uiState.value.selectedGuid
         if (selectedGuid.isNullOrBlank()) {
             toast(R.string.title_file_chooser)
             return
         }
-        if (MmkvManager.isKianNetFreeServer(selectedGuid)) {
+        val isKianNetFree = MmkvManager.isKianNetFreeServer(selectedGuid)
+
+        // The cloud policy/quota API is mandatory for KianNet free profiles.
+        // Ordinary dedicated/imported profiles must still be able to start their
+        // VPN tunnel during a temporary panel outage; a successfully loaded
+        // maintenance/block policy is still enforced for every profile.
+        if (isKianNetFree && !remotePolicyReady) {
+            toast("تنظیمات پنل KianNet هنوز دریافت نشده؛ اتصال رایگان فعلاً ممکن نیست.")
+            return
+        }
+        if (remotePolicyReady && remoteConnectionBlocked) {
+            toast(remoteConnectionBlockMessage)
+            return
+        }
+        if (isKianNetFree) {
             if (!KianNetCloudClient.isConfigured()) {
                 toast("اتصال سرور سهمیه هنوز برای این نسخه تنظیم نشده است.")
                 return
