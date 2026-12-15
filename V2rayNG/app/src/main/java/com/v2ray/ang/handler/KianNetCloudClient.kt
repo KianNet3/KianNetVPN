@@ -78,6 +78,11 @@ object KianNetCloudClient {
         return id to secret
     }
 
+    private fun requiredServerLong(data: JSONObject, key: String): Long {
+        check(data.has(key) && !data.isNull(key)) { "پاسخ سرور KianNet فاقد مقدار دقیق $key است؛ تایمر محلی جایگزین نمی‌شود." }
+        return data.getLong(key).also { check(it >= 0L) { "مقدار نامعتبر $key از سرور KianNet دریافت شد." } }
+    }
+
     private fun request(
         path: String,
         method: String,
@@ -204,8 +209,8 @@ object KianNetCloudClient {
         val (id, secret) = auth(context)
         val data = request("/v1/status", "GET", deviceId = id, deviceSecret = secret)
         return KianNetQuotaSnapshot(
-            data.optLong("remainingMs"),
-            data.optLong("totalMs", 4_200_000L),
+            requiredServerLong(data, "remainingMs"),
+            requiredServerLong(data, "totalMs"),
             active = data.optBoolean("active"),
             exhausted = data.optLong("remainingMs") <= 0L,
             enabled = data.optBoolean("enabled", true)
