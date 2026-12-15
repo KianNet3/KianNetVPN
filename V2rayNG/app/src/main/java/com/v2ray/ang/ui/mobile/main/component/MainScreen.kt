@@ -101,7 +101,9 @@ fun MainScreen(
     LaunchedEffect(Unit) {
         onAction(MainAction.FetchKianNetServers)
         while (true) {
-            delay(KianNetRemoteSettings.freeConfigRefreshIntervalMs())
+            val refreshInterval = KianNetRemoteSettings.freeConfigRefreshIntervalMs()
+            if (refreshInterval <= 0L) break
+            delay(refreshInterval)
             onAction(MainAction.FetchKianNetServers)
         }
     }
@@ -111,6 +113,7 @@ fun MainScreen(
     val currentServerLabel = remember(selectedGuid) { formatKianNetServerLabel(selectedGuid) }
     // The home ping is always visible; its value comes directly from the latest probe.
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
+    var quotaPolicyAvailable by remember { mutableStateOf(false) }
     var freeQuotaServerRemainingMs by remember { mutableStateOf<Long?>(null) }
     var freeQuotaSyncElapsed by remember { mutableStateOf(0L) }
     var freeQuotaServerActive by remember { mutableStateOf(false) }
@@ -142,6 +145,7 @@ fun MainScreen(
         val guid = selectedGuid
         if (guid.isNullOrBlank() || !MmkvManager.isKianNetFreeServer(guid)) {
             freeQuotaRemainingMs = null
+            quotaPolicyAvailable = false
             freeQuotaServerRemainingMs = null
             freeQuotaServerActive = false
             freeQuotaSyncElapsed = 0L
@@ -163,8 +167,14 @@ fun MainScreen(
                 val reconciledRemaining = serverRemaining
                 freeQuotaServerRemainingMs = reconciledRemaining
                 freeQuotaRemainingMs = reconciledRemaining
+                quotaPolicyAvailable = true
                 freeQuotaServerActive = snapshot.active
                 freeQuotaSyncElapsed = syncNow
+            }.onFailure {
+                freeQuotaRemainingMs = null
+                freeQuotaServerRemainingMs = null
+                quotaPolicyAvailable = false
+                freeQuotaServerActive = false
             }
             // Reconcile with the server regularly; reconnecting never waits for this interval
             // because isRunning is a key and the first request above is immediate.
@@ -520,11 +530,18 @@ fun MainScreen(
                                 color = androidx.compose.ui.graphics.Color(0xFF9B7CFF),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
                             )
-                            freeQuotaRemainingMs?.let { remaining ->
-                                val seconds = remaining.coerceAtLeast(0L) / 1000L
+                            if (quotaPolicyAvailable) {
+                                freeQuotaRemainingMs?.let { remaining ->
+                                    val seconds = remaining.coerceAtLeast(0L) / 1000L
+                                    Text(
+                                        "سهمیه باقی‌مانده: %02d:%02d".format(seconds / 60L, seconds % 60L),
+                                        color = androidx.compose.ui.graphics.Color(0xFF4F9BFF)
+                                    )
+                                }
+                            } else {
                                 Text(
-                                    "سهمیه باقی‌مانده: %02d:%02d".format(seconds / 60L, seconds % 60L),
-                                    color = androidx.compose.ui.graphics.Color(0xFF4F9BFF)
+                                    "دستور از پنل",
+                                    color = androidx.compose.ui.graphics.Color(0xFF9B7CFF)
                                 )
                             }
                             Text(
