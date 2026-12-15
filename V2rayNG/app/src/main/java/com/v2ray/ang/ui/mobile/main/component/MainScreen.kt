@@ -100,11 +100,22 @@ fun MainScreen(
     }
     LaunchedEffect(Unit) {
         onAction(MainAction.FetchKianNetServers)
+        var elapsedSinceRefreshMs = 0L
         while (true) {
+            // Re-read the panel-controlled interval regularly. A zero value pauses
+            // automatic refresh without terminating this loop, so a later panel change
+            // can re-enable refresh while the app remains open.
+            delay(5_000L)
             val refreshInterval = KianNetRemoteSettings.freeConfigRefreshIntervalMs()
-            if (refreshInterval <= 0L) break
-            delay(refreshInterval)
-            onAction(MainAction.FetchKianNetServers)
+            if (refreshInterval <= 0L) {
+                elapsedSinceRefreshMs = 0L
+                continue
+            }
+            elapsedSinceRefreshMs += 5_000L
+            if (elapsedSinceRefreshMs >= refreshInterval) {
+                onAction(MainAction.FetchKianNetServers)
+                elapsedSinceRefreshMs = 0L
+            }
         }
     }
 
