@@ -20,7 +20,6 @@ import com.v2ray.ang.enums.BrowserDialerMode
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.handler.KianNetCloudClient
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
@@ -55,9 +54,6 @@ object CoreServiceManager {
     private var browserDialer: IDialerService? = null
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val cloudQuotaScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private var cloudQuotaJob: Job? = null
-    private var cloudQuotaStopJob: Job? = null
 
     @Volatile
     private var isReloading = false
@@ -164,12 +160,6 @@ object CoreServiceManager {
             error("Core failed to start")
         }
 
-        // The admin API owns the authoritative daily quota. Start one server session
-        // after the tunnel is actually running, then heartbeat it until disconnect.
-        if (!isReload && MmkvManager.isKianNetFreeServer(guid)) {
-            startCloudQuotaSession(service, guid)
-        }
-
         if (browserDialer != null) {
             browserDialer!!.stop()
             browserDialer = null
@@ -194,53 +184,13 @@ object CoreServiceManager {
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
     }
 
-    private fun startCloudQuotaSession(service: Service, guid: String) {
-        cloudQuotaJob?.cancel()
-        cloudQuotaJob = cloudQuotaScope.launch {
-            try {
-                cloudQuotaStopJob?.join()
-                cloudQuotaStopJob = null
-                val started = KianNetCloudClient.startQuota(service)
-                if (started.unlimited) return@launch
-                while (isActive && isRunning() && MmkvManager.isKianNetFreeServer(guid)) {
-                    delay(20_000L)
-                    if (!isRunning()) break
-                    val snapshot = KianNetCloudClient.heartbeat(service)
-                    if (!snapshot.active || snapshot.sessionEnded || snapshot.exhausted) {
-                        withContext(Dispatchers.Main.immediate) {
-                            NotificationManager.showKianNetFreeQuotaNotification(snapshot.exhausted)
-                            serviceControl?.get()?.stopService()
-                        }
-                        break
-                    }
-                }
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "KianNet cloud quota session failed: ${e.message}", e)
-                withContext(Dispatchers.Main.immediate) {
-                    MessageHelper.sendMsg2UI(
-                        service,
-                        AppConfig.MSG_STATE_START_FAILURE,
-                        e.message ?: "ارتباط سهمیه با پنل KianNet برقرار نشد."
-                    )
-                    serviceControl?.get()?.stopService()
-                }
-            }
-        }
-    }
-
     /**
      * Stops the V2Ray core service.
      * Unregisters broadcast receivers, stops notifications, and shuts down plugins.
      * @return True if the core was stopped successfully, false otherwise.
      */
     fun stopCoreLoop(): Boolean {
-        cloudQuotaJob?.cancel()
-        cloudQuotaJob = null
-        val stoppingGuid = MmkvManager.getSelectServer()
         val stoppingService = getService()
-        if (stoppingService != null && stoppingGuid != null && MmkvManager.isKianNetFreeServer(stoppingGuid)) {
-            cloudQuotaStopJob = cloudQuotaScope.launch { KianNetCloudClient.stopQuota(stoppingService) }
-        }
         connectionTestScope.coroutineContext.cancelChildren()
         val service = stoppingService ?: return false
 
