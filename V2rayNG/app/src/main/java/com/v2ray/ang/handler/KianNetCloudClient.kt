@@ -233,33 +233,22 @@ object KianNetCloudClient {
         // The device API is authoritative for quota enforcement. Do not gate VPN startup
         // on the separate GitHub-hosted UI/config policy document; bootstrap() refreshes it
         // independently and may be temporarily unavailable.
-        val (id, secret) = auth(context)
-        val data = try {
-            request("/v1/start", "POST", JSONObject(), id, secret)
-        } catch (startError: Exception) {
-            // Older API deployments may reject a second start while this device already
-            // owns a live session. Recover that session through status instead of failing
-            // the VPN startup and leaving the user stuck on "already active".
-            val current = runCatching { quotaStatus(context) }.getOrNull()
-            if (current != null && current.active && current.remainingMs > 0L) {
-                return current
-            }
-            throw startError
-        }
+        // One authenticated request performs both first-time device enrollment and
+        // quota authorization on the API. This avoids a separate /register round trip
+        // before every first free connection.
+        val (id, secret) = identity(context)
+        val data = request("/v1/start", "POST", JSONObject(), id, secret)
+        // The API now atomically enrolls an unknown device on /v1/start, so persist the
+        // derived credentials only after the server has answered successfully.
+        MmkvManager.encodeSettings(DEVICE_KEY, id)
+        MmkvManager.encodeSettings(TOKEN_KEY, secret)
         if (!data.optBoolean("started")) {
             when (data.optString("error")) {
-                "daily_quota_exhausted" -> error("سهمیه روزانه شما تمام شده است.")
-                "already_connected" -> {
-                    // Older Railway deployments may keep an active DB session but reject
-                    // /start. A heartbeat refreshes that existing session and charges its
-                    // final bounded interval; only then fall back to a read-only status check.
-                    val recovered = runCatching { heartbeat(context) }.getOrNull()
-                    if (recovered != null && recovered.active && recovered.remainingMs > 0L) return recovered
-                    val current = runCatching { quotaStatus(context) }.getOrNull()
-                    if (current != null && current.active && current.remainingMs > 0L) return current
-                    error("نشست قبلی در سرور فعال نیست یا سهمیه آن تمام شده؛ وضعیت سرور باید همگام‌سازی شود.")
-                }
-                else -> error("شروع سهمیه از سرور تأیید نشد.")
+                "daily_quota_exhausted", "quota_exhausted" ->
+                    error("زمان رایگان شما تمام شده است.")
+                "device_disabled", "device_auth_failed" ->
+                    error("دسترسی این دستگاه در پنل مسدود شده است.")
+                else -> error(data.optString("message").ifBlank { "پنل اجازه اتصال رایگان را صادر نکرد." })
             }
         }
         val remaining = requiredServerLong(data, "remainingMs")
