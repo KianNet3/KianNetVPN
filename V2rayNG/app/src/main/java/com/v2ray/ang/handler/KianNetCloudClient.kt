@@ -155,13 +155,24 @@ object KianNetCloudClient {
             "نسخه تنظیمات پنل با برنامه ۲.۴.۶ سازگار نیست."
         }
         // Apply every live quota/configuration value before exposing policy to the UI.
+        check(policy.has("freeQuotaEnabled") &&
+            policy.has("freeQuotaTotalMinutes") &&
+            policy.has("freeQuotaFirstSessionMinutes") &&
+            policy.has("freeConfigRefreshMinutes")) {
+            "دستور از پنل"
+        }
+        val panelTotal = policy.getLong("freeQuotaTotalMinutes")
+        val panelFirst = policy.getLong("freeQuotaFirstSessionMinutes")
+        val panelConfigWindow = policy.getLong("freeConfigRefreshMinutes")
+        check(panelTotal in 0L..999L && panelFirst in 0L..panelTotal &&
+            panelConfigWindow in 0L..999L) { "دستور از پنل نامعتبر است." }
         KianNetFreeQuotaManager.configure(
-            policy.optBoolean("freeQuotaEnabled", true),
-            policy.optLong("freeQuotaTotalMinutes", 100L),
-            policy.optLong("freeQuotaFirstSessionMinutes", 50L)
+            policy.getBoolean("freeQuotaEnabled"),
+            panelTotal,
+            panelFirst
         )
         KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
-            policy.optInt("freeConfigRefreshMinutes", 30)
+            panelConfigWindow.toInt()
         )
         val settings = JSONObject()
             .put("serviceEnabled", policy.optBoolean("enabled", true))
