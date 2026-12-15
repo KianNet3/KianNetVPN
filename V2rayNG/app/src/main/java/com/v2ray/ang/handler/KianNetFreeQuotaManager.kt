@@ -79,6 +79,24 @@ object KianNetFreeQuotaManager {
             .coerceIn(0L, totalLimitMs())
     }
 
+    /** Mirrors the authoritative daily balance returned by the KianNet API. */
+    fun syncFromCloud(remainingMs: Long, dailyLimitMs: Long, sessionActive: Boolean) {
+        val total = dailyLimitMs.coerceIn(0L, 9_000_000_000_000_000L)
+        val remaining = remainingMs.coerceIn(0L, total)
+        synchronized(lock) {
+            ticker?.let { handler.removeCallbacks(it) }
+            ticker = null
+            callback = null
+            val used = total - remaining
+            MmkvManager.encodeSettings(KEY_ENABLED, true)
+            MmkvManager.encodeSettings(KEY_TOTAL_MINUTES, total / 60_000L)
+            MmkvManager.encodeSettings(KEY_USED, used)
+            active = sessionActive && remaining > 0L
+            baseUsed = used
+            startedAt = if (active) SystemClock.elapsedRealtime() else 0L
+        }
+    }
+
     fun remainingMs(): Long {
         if (!isEnabled()) return 0L
         synchronized(lock) {
