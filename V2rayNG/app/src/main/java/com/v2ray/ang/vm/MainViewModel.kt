@@ -824,7 +824,7 @@ class MainViewModel(
         launchLoading {
             try {
                 val result = withContext(ioDispatcher) {
-                    val sourceUrl = URL("https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/top999.txt")
+                    val sourceUrl = URL("https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt")
                     val connection = sourceUrl.openConnection().apply {
                         connectTimeout = 15000
                         readTimeout = 25000
