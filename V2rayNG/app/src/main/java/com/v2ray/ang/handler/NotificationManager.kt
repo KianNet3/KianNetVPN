@@ -64,15 +64,23 @@ object NotificationManager {
             .setSmallIcon(R.drawable.ic_stat_kianet)
             .setContentTitle(run {
                 val guid = MmkvManager.getSelectServer()
-                val all = MmkvManager.decodeAllServerList()
-                val serial = guid?.let { all.indexOf(it) + 1 }?.takeIf { it > 0 }
-                val raw = currentConfig?.remarks.orEmpty()
-                val flag = raw.codePoints().toArray().toList()
-                    .windowed(2).firstOrNull { pair -> pair.all { cp -> cp in 0x1F1E6..0x1F1FF } }
-                    ?.let { String(Character.toChars(it[0])) + String(Character.toChars(it[1])) }
-                    .orEmpty()
-                if (serial != null) "${if (flag.isNotEmpty()) "$flag " else ""}KianNet ${serial.toString().padStart(3, '0')}"
-                else service.getString(R.string.app_name)
+                if (guid.isNullOrBlank()) {
+                    service.getString(R.string.app_name)
+                } else if (!MmkvManager.isKianNetFreeServer(guid)) {
+                    // Preserve the actual selected profile name for dedicated/import/subscription servers.
+                    currentConfig?.remarks?.takeIf { it.isNotBlank() }
+                        ?: service.getString(R.string.app_name)
+                } else {
+                    val freeServers = MmkvManager.decodeServerList("KIANNET_FREE_CONFIGS")
+                    val serial = freeServers.indexOf(guid).takeIf { it >= 0 }?.plus(1)
+                    val raw = currentConfig?.remarks.orEmpty()
+                    val flag = raw.codePoints().toArray().toList()
+                        .windowed(2).firstOrNull { pair -> pair.all { cp -> cp in 0x1F1E6..0x1F1FF } }
+                        ?.let { String(Character.toChars(it[0])) + String(Character.toChars(it[1])) }
+                        .orEmpty()
+                    if (serial != null) "${if (flag.isNotEmpty()) "$flag " else ""}KianNet ${serial.toString().padStart(3, '0')}"
+                    else raw.ifBlank { service.getString(R.string.app_name) }
+                }
             })
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
