@@ -176,9 +176,15 @@ object KianNetCloudClient {
         if (policy.optBoolean("adEnabled", false)) {
             val body = policy.optString("adText")
             val image = policy.optString("adImageUrl")
-            if (body.isNotBlank() || image.isNotBlank()) {
+            val now = System.currentTimeMillis()
+            val startsAt = policy.optLong("adStartAtMs", 0L)
+            val endsAt = policy.optLong("adEndAtMs", 0L)
+            val inSchedule = (startsAt <= 0L || now >= startsAt) &&
+                (endsAt <= 0L || now <= endsAt)
+            val placement = policy.optString("adPlacement", "home")
+            if (inSchedule && placement == "home" && (body.isNotBlank() || image.isNotBlank())) {
                 ads.put(JSONObject().put("id", 1).put("title", policy.optString("adTitle").ifBlank { "KianNet" })
-                    .put("body", body).put("image_url", image).put("placement", "home")
+                    .put("body", body).put("image_url", image).put("placement", placement)
                     .put("duration_seconds", policy.optInt("adDurationSeconds", 8))
                     .put("repeat_minutes", policy.optInt("adRepeatMinutes", 0)))
             }
