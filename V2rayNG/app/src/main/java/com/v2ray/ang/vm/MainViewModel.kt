@@ -605,9 +605,12 @@ class MainViewModel(
             buildServerRowUiModel(
                 server = server,
                 subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty(),
-                // Free nodes keep their exact flag and KianNet node number,
-                // without exposing any upstream channel/provider text.
-                displayRemarks = if (server.guid in freeServerGuids) {
+                // Apply the KianNet naming rule ONLY inside the dedicated KianNet
+                // free-config folder. Imports, subscriptions, and every other group
+                // must retain the exact name supplied by their source.
+                displayRemarks = if (
+                    groupId == KIANET_FREE_GROUP_ID && server.guid in freeServerGuids
+                ) {
                     val source = server.profile.remarks
                     val flag = source.codePoints().toArray().toList().windowed(2)
                         .firstOrNull { pair -> pair.all { it in 0x1F1E6..0x1F1FF } }
