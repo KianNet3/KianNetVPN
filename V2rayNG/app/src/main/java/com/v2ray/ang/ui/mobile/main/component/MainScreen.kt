@@ -98,13 +98,6 @@ fun MainScreen(
     LaunchedEffect(isRunning) {
         if (isRunning) isConnecting = false
     }
-    LaunchedEffect(isConnecting) {
-        if (isConnecting) {
-            delay(1_000L)
-            isConnecting = false
-        }
-    }
-
     LaunchedEffect(Unit) {
         onAction(MainAction.FetchKianNetServers)
         while (true) {
@@ -812,41 +805,89 @@ private fun ConnectionLightningOverlay(
         else -> 0
     }
     var pulse by remember { mutableIntStateOf(0) }
+
     LaunchedEffect(effectMode) {
-        if (effectMode != 0) pulse++
+        if (effectMode == 0) {
+            pulse = 0
+        } else {
+            while (true) {
+                pulse++
+                delay(if (effectMode == 1) 115L else 85L)
+            }
+        }
     }
+
     Canvas(modifier = Modifier.fillMaxSize()) {
         if (effectMode == 0) return@Canvas
-        val centerX = size.width / 2f
-        val centerY = size.height / 2f
-        val boltColor = if (effectMode == 1) Color(0xFFB45CFF) else Color(0xFF20F078)
-        val coreColor = if (effectMode == 1) Color(0xFFE9D5FF) else Color(0xFFB8FFD1)
-        // Purple while the user-requested connection is in progress; green only for
-        // the one-second confirmation flash after the VPN actually becomes active.
-        val main = Path().apply {
-            moveTo(centerX - 5f, centerY - size.height * 0.48f)
-            lineTo(centerX + 13f, centerY - size.height * 0.16f)
-            lineTo(centerX - 2f, centerY - size.height * 0.10f)
-            lineTo(centerX + 10f, centerY + size.height * 0.12f)
-            lineTo(centerX - 12f, centerY + size.height * 0.48f)
+
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val flicker = when (pulse % 4) {
+            0 -> 0.72f
+            1 -> 1.00f
+            2 -> 0.84f
+            else -> 0.94f
         }
-        drawPath(main, boltColor.copy(alpha = 0.28f), style = Stroke(width = 24f))
-        drawPath(main, boltColor.copy(alpha = 0.95f), style = Stroke(width = 8f))
-        drawPath(main, coreColor, style = Stroke(width = 2.5f))
-        val branches = listOf(
-            listOf(Offset(centerX + 4f, centerY - size.height * 0.25f), Offset(centerX + size.width * 0.30f, centerY - size.height * 0.39f), Offset(centerX + size.width * 0.43f, centerY - size.height * 0.35f)),
-            listOf(Offset(centerX + 2f, centerY - size.height * 0.02f), Offset(centerX - size.width * 0.30f, centerY - size.height * 0.13f), Offset(centerX - size.width * 0.43f, centerY - size.height * 0.08f)),
-            listOf(Offset(centerX + 5f, centerY + size.height * 0.18f), Offset(centerX + size.width * 0.29f, centerY + size.height * 0.31f), Offset(centerX + size.width * 0.42f, centerY + size.height * 0.27f)),
-            listOf(Offset(centerX - 3f, centerY + size.height * 0.03f), Offset(centerX - size.width * 0.28f, centerY + size.height * 0.18f), Offset(centerX - size.width * 0.41f, centerY + size.height * 0.15f))
-        )
-        branches.forEach { points ->
-            val branch = Path().apply {
-                moveTo(points[0].x, points[0].y)
-                lineTo(points[1].x, points[1].y)
-                lineTo(points[2].x, points[2].y)
+        val electric = if (effectMode == 1) Color(0xFF9B42FF) else Color(0xFF16F36B)
+        val core = if (effectMode == 1) Color(0xFFF1DFFF) else Color(0xFFD8FFE5)
+
+        fun lightning(points: List<Offset>, glowWidth: Float, bodyWidth: Float, alpha: Float) {
+            val path = Path().apply {
+                moveTo(points.first().x, points.first().y)
+                points.drop(1).forEach { lineTo(it.x, it.y) }
             }
-            drawPath(branch, boltColor.copy(alpha = 0.85f), style = Stroke(width = 5f))
-            drawPath(branch, coreColor, style = Stroke(width = 1.6f))
+            drawPath(
+                path,
+                electric.copy(alpha = alpha * 0.30f),
+                style = Stroke(width = glowWidth)
+            )
+            drawPath(
+                path,
+                electric.copy(alpha = alpha),
+                style = Stroke(width = bodyWidth)
+            )
+            drawPath(
+                path,
+                core.copy(alpha = alpha),
+                style = Stroke(width = (bodyWidth * 0.25f).coerceAtLeast(2.5f))
+            )
+        }
+
+        if (effectMode == 1) {
+            // Several oversized, thick electric strikes flicker behind the power key
+            // for the entire real connection attempt.
+            val w = size.width
+            val h = size.height
+            val strikes = listOf(
+                listOf(Offset(cx - w * 0.10f, cy - h * 0.47f), Offset(cx - w * 0.02f, cy - h * 0.29f), Offset(cx - w * 0.18f, cy - h * 0.23f), Offset(cx - w * 0.09f, cy - h * 0.06f), Offset(cx - w * 0.29f, cy + h * 0.03f)),
+                listOf(Offset(cx + w * 0.10f, cy - h * 0.47f), Offset(cx + w * 0.03f, cy - h * 0.30f), Offset(cx + w * 0.20f, cy - h * 0.23f), Offset(cx + w * 0.10f, cy - h * 0.06f), Offset(cx + w * 0.31f, cy + h * 0.02f)),
+                listOf(Offset(cx - w * 0.46f, cy - h * 0.20f), Offset(cx - w * 0.28f, cy - h * 0.13f), Offset(cx - w * 0.36f, cy + h * 0.01f), Offset(cx - w * 0.20f, cy + h * 0.08f), Offset(cx - w * 0.31f, cy + h * 0.25f)),
+                listOf(Offset(cx + w * 0.46f, cy - h * 0.18f), Offset(cx + w * 0.28f, cy - h * 0.11f), Offset(cx + w * 0.37f, cy + h * 0.02f), Offset(cx + w * 0.20f, cy + h * 0.10f), Offset(cx + w * 0.31f, cy + h * 0.27f)),
+                listOf(Offset(cx - w * 0.16f, cy + h * 0.47f), Offset(cx - w * 0.09f, cy + h * 0.29f), Offset(cx - w * 0.22f, cy + h * 0.22f), Offset(cx - w * 0.09f, cy + h * 0.08f)),
+                listOf(Offset(cx + w * 0.16f, cy + h * 0.47f), Offset(cx + w * 0.08f, cy + h * 0.29f), Offset(cx + w * 0.22f, cy + h * 0.21f), Offset(cx + w * 0.09f, cy + h * 0.08f))
+            )
+            strikes.forEachIndexed { index, points ->
+                val variation = if ((pulse + index) % 3 == 0) 0.72f else flicker
+                lightning(points, 31f, 13f, variation)
+            }
+        } else {
+            // A single large, multi-branch green confirmation strike for one second.
+            val main = listOf(
+                Offset(cx - size.width * 0.06f, cy - size.height * 0.47f),
+                Offset(cx + size.width * 0.04f, cy - size.height * 0.19f),
+                Offset(cx - size.width * 0.04f, cy - size.height * 0.10f),
+                Offset(cx + size.width * 0.06f, cy + size.height * 0.10f),
+                Offset(cx - size.width * 0.08f, cy + size.height * 0.47f)
+            )
+            lightning(main, 42f, 17f, flicker)
+            val branches = listOf(
+                listOf(main[1], Offset(cx + size.width * 0.28f, cy - size.height * 0.38f), Offset(cx + size.width * 0.45f, cy - size.height * 0.34f)),
+                listOf(main[2], Offset(cx - size.width * 0.30f, cy - size.height * 0.13f), Offset(cx - size.width * 0.45f, cy - size.height * 0.07f)),
+                listOf(main[3], Offset(cx + size.width * 0.29f, cy + size.height * 0.30f), Offset(cx + size.width * 0.44f, cy + size.height * 0.25f)),
+                listOf(main[3], Offset(cx - size.width * 0.29f, cy + size.height * 0.20f), Offset(cx - size.width * 0.43f, cy + size.height * 0.15f)),
+                listOf(main[1], Offset(cx - size.width * 0.26f, cy - size.height * 0.35f), Offset(cx - size.width * 0.40f, cy - size.height * 0.30f))
+            )
+            branches.forEach { lightning(it, 25f, 10f, flicker) }
         }
     }
 }
