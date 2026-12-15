@@ -498,7 +498,6 @@ fun MainScreen(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(14.dp))
                                         .clickable(enabled = selectedGuid != null && !uiState.isTesting) {
-                                            pingRequested = true
                                             mainViewModel.testCurrentServerRealPing()
                                         }
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
