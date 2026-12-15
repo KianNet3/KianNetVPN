@@ -283,6 +283,29 @@ class MainViewModel(
                 } else {
                     val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
                     queueTestResult(event.result, request)
+
+                    // Auto-connect must stop on the FIRST successful probe, not after
+                    // the batch/finish event. The next server is only scheduled by
+                    // onTestsFinished, so completing this request and cancelling the
+                    // test service here prevents any further probe from starting.
+                    if (selectBestKianNetAfterPing &&
+                        request.groupId == KIANET_FREE_GROUP_ID &&
+                        event.result.guid == autoPickCurrentGuid &&
+                        event.result.delayMillis > 0L &&
+                        MmkvManager.isKianNetFreeServer(event.result.guid)
+                    ) {
+                        selectBestKianNetAfterPing = false
+                        autoPickRemainingServers = emptyList()
+                        autoPickCurrentGuid = null
+                        testRequests.completeBulk(event.requestId)
+                        cancelAllPingService()
+                        resetTestStatus()
+                        updateSelectedGuid(event.result.guid)
+                        toast("اولین سرور سبز پیدا شد · پینگ ${event.result.delayMillis} ms")
+                        val callback = autoConnectAfterPing
+                        autoConnectAfterPing = null
+                        callback?.invoke(true)
+                    }
                 }
             }
 
