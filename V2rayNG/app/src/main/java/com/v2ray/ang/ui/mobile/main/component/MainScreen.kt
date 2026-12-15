@@ -778,12 +778,12 @@ fun MainScreen(
 private fun formatKianNetServerLabel(guid: String?): String? {
     if (guid.isNullOrBlank()) return null
 
-    // Keep the home label identical to the existing foreground notification title.
-    // The notification uses the selected profile's flag and its 1-based position in
-    // MmkvManager.decodeAllServerList(); mirror that calculation without modifying it.
     val profile = MmkvManager.decodeServerConfig(guid) ?: return null
-    val allServers = MmkvManager.decodeAllServerList()
-    val serial = allServers.indexOf(guid).takeIf { it >= 0 }?.plus(1) ?: return profile.remarks
+    // Imported, subscription and dedicated configs must always retain their own names.
+    if (!MmkvManager.isKianNetFreeServer(guid)) return profile.remarks
+    // Only the dedicated KianNet Free group receives KianNet numbering.
+    val freeServers = MmkvManager.decodeServerList("KIANNET_FREE_CONFIGS")
+    val serial = freeServers.indexOf(guid).takeIf { it >= 0 }?.plus(1) ?: return profile.remarks
     val raw = profile.remarks.orEmpty()
     val flag = raw.codePoints().toArray().toList()
         .windowed(2)
