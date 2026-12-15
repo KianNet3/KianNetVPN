@@ -782,14 +782,8 @@ fun MainScreen(
 
 private fun formatKianNetServerLabel(guid: String?): String? {
     if (guid.isNullOrBlank()) return null
-    val allGuids = MmkvManager.decodeAllServerList()
-    val serial = allGuids.indexOf(guid).takeIf { it >= 0 }?.plus(1) ?: return null
-    val remarks = MmkvManager.decodeServerConfig(guid)?.remarks.orEmpty()
-    val flag = remarks.codePoints().toArray().toList()
-        .windowed(2).firstOrNull { pair -> pair.all { cp -> cp in 0x1F1E6..0x1F1FF } }
-        ?.let { String(Character.toChars(it[0])) + String(Character.toChars(it[1])) }
-        .orEmpty()
-    return "${if (flag.isNotEmpty()) "$flag " else ""}KianNet ${serial.toString().padStart(3, '0')}"
+    // Show the exact name provided by the imported config/subscription.
+    return MmkvManager.decodeServerConfig(guid)?.remarks?.takeIf { it.isNotBlank() }
 }
 
 @Composable
