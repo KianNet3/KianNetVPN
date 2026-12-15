@@ -575,9 +575,10 @@ class MainViewModel(
             buildServerRowUiModel(
                 server = server,
                 subscriptionRemarks = subscriptionRemarks[server.profile.subscriptionId].orEmpty(),
-                // Preserve the name supplied by the source subscription/config.
-                // KianNet ownership is tracked separately by GUID; never rewrite user labels.
-                displayRemarks = server.profile.remarks
+                // All KianNet free servers have one branded display name.
+                // Dedicated/purchased configs retain their original source name.
+                displayRemarks = if (server.guid in freeServerGuids) "🇺🇸KianNet001"
+                    else server.profile.remarks
             )
         }
     }
