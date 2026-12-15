@@ -199,6 +199,8 @@ object KianNetCloudClient {
     }
 
     fun quotaStatus(context: Context): KianNetQuotaSnapshot {
+        // Pull the latest admin policy before checking a previously registered device.
+        bootstrap()
         val (id, secret) = auth(context)
         val data = request("/v1/status", "GET", deviceId = id, deviceSecret = secret)
         return KianNetQuotaSnapshot(
@@ -211,6 +213,8 @@ object KianNetCloudClient {
     }
 
     fun startQuota(context: Context): KianNetQuotaSnapshot {
+        // Refresh global quota policy immediately before opening a session.
+        bootstrap()
         val (id, secret) = auth(context)
         val data = try {
             request("/v1/start", "POST", JSONObject(), id, secret)
