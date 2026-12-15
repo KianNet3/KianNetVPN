@@ -81,29 +81,51 @@ object Utils {
      * @return The decoded string, or an empty string if decoding fails.
      */
     fun decode(text: String?): String {
-        return tryDecodeBase64(text) ?: text?.trimEnd('=')?.let { tryDecodeBase64(it) }.orEmpty()
+        val source = text?.trim().orEmpty()
+        if (source.isEmpty()) return ""
+
+        // Subscription feeds and KianNet's server list are often already plain
+        // text. Do not send URI/JSON/multi-line payloads to Base64.decode().
+        if (looksLikePlainConfigPayload(source)) return source
+
+        return tryDecodeBase64(source) ?: source
+    }
+
+    private fun looksLikePlainConfigPayload(text: String): Boolean {
+        if ('\n' in text || '\r' in text) return true
+        if (text.startsWith("{") || text.startsWith("[")) return true
+        if (text.startsWith("[Interface]", ignoreCase = true)) return true
+
+        val schemes = listOf(
+            "vmess://", "vless://", "trojan://", "ss://", "ssr://",
+            "socks://", "socks5://", "wireguard://", "hysteria://",
+            "hysteria2://", "hy2://", "tuic://", "masque://"
+        )
+        return schemes.any { text.startsWith(it, ignoreCase = true) }
     }
 
     /**
-     * Try to decode a base64 encoded string.
-     *
-     * @param text The base64 encoded string.
-     * @return The decoded string, or null if decoding fails.
+     * Try standard and URL-safe Base64 without treating a normal non-Base64
+     * server URI as an exceptional condition.
      */
-    private fun tryDecodeBase64(text: String?): String? {
-        if (text.isNullOrEmpty()) return null
+    private fun tryDecodeBase64(text: String): String? {
+        if (text.isEmpty()) return null
 
         try {
             return Base64.decode(text, Base64.NO_WRAP).toString(Charsets.UTF_8)
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to decode standard base64", e)
+        } catch (_: IllegalArgumentException) {
+            // Try URL-safe Base64 below.
         }
-        try {
-            return Base64.decode(text, Base64.NO_WRAP.or(Base64.URL_SAFE)).toString(Charsets.UTF_8)
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to decode URL-safe base64", e)
+
+        return try {
+            val normalized = text
+                .replace('-', '+')
+                .replace('_', '/')
+                .let { value -> value + "=".repeat((4 - value.length % 4) % 4) }
+            Base64.decode(normalized, Base64.NO_WRAP).toString(Charsets.UTF_8)
+        } catch (_: IllegalArgumentException) {
+            null
         }
-        return null
     }
 
     /**
