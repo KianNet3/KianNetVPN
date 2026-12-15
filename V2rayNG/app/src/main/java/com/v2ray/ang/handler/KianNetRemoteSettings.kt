@@ -6,7 +6,7 @@ object KianNetRemoteSettings {
     fun configureFreeConfigRefreshMinutes(minutes: Int) {
         MmkvManager.encodeSettings(
             KEY_FREE_CONFIG_REFRESH_MINUTES,
-            minutes.toLong().coerceIn(5L, 360L)
+            minutes.toLong().coerceIn(0L, 999L)
         )
     }
 
