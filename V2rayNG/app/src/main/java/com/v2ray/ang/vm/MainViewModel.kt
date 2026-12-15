@@ -216,7 +216,8 @@ class MainViewModel(
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
     @Volatile private var selectBestKianNetAfterPing = false
-    @Volatile private var autoPickCandidateGuids: Set<String> = emptySet()
+    @Volatile private var autoPickRemainingServers: List<ServersCache> = emptyList()
+    @Volatile private var autoPickCurrentGuid: String? = null
     @Volatile private var autoConnectAfterPing: ((Boolean) -> Unit)? = null
 
     private val initialPageReady = CompletableDeferred<Unit>()
@@ -766,16 +767,19 @@ class MainViewModel(
                     toastError("کانفیگ رایگان سالمی برای انتخاب خودکار پیدا نشد؛ کانفیگ‌ها را به‌روزرسانی کنید")
                     return@launch
                 }
-                autoPickCandidateGuids = servers.map { it.guid }.toSet()
-
                 setSelectedSubscriptionId(KIANET_FREE_GROUP_ID)
                 savedStateHandle[SEARCH_QUERY_KEY] = ""
                 _uiState.update {
                     it.copy(selectedGroupId = KIANET_FREE_GROUP_ID, searchQuery = "")
                 }
                 updateGroupUi(KIANET_FREE_GROUP_ID, servers)
+
+                // Auto-connect probes one server at a time in the displayed order.
+                // The first successful result stops the sequence immediately.
+                autoPickRemainingServers = servers
+                autoPickCurrentGuid = servers.first().guid
                 selectBestKianNetAfterPing = true
-                testAllRealPing(serversOverride = servers)
+                testAllRealPing(serversOverride = listOf(servers.first()))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -1209,28 +1213,46 @@ class MainViewModel(
         resetTestStatus()
         val shouldSelectBest = selectBestKianNetAfterPing &&
             completedRequest.groupId == KIANET_FREE_GROUP_ID
-        if (shouldSelectBest) selectBestKianNetAfterPing = false
 
         viewModelScope.launch(ioDispatcher) {
             if (shouldSelectBest) {
-                val eligibleGuids = autoPickCandidateGuids
-                val best = groupUiFlows[KIANET_FREE_GROUP_ID]?.value?.servers
-                    ?.filter {
-                        it.guid in eligibleGuids &&
-                            MmkvManager.isKianNetFreeServer(it.guid) &&
-                            it.testDelayMillis > 0L
-                    }
-                    ?.minByOrNull { it.testDelayMillis }
-                autoPickCandidateGuids = emptySet()
-                if (best != null) {
-                    updateSelectedGuid(best.guid)
-                    toast("بهترین سرور KianNet انتخاب شد · پینگ ${best.testDelayMillis} ms")
+                val currentGuid = autoPickCurrentGuid
+                val testedServer = groupUiFlows[KIANET_FREE_GROUP_ID]?.value?.servers
+                    ?.firstOrNull { it.guid == currentGuid }
+                val ping = testedServer?.testDelayMillis ?: -1L
+
+                if (testedServer != null &&
+                    MmkvManager.isKianNetFreeServer(testedServer.guid) &&
+                    ping > 0L
+                ) {
+                    // Stop immediately on the first green server.
+                    selectBestKianNetAfterPing = false
+                    autoPickRemainingServers = emptyList()
+                    autoPickCurrentGuid = null
+                    updateSelectedGuid(testedServer.guid)
+                    toast("سرور سبز پیدا شد · پینگ ${ping} ms")
+                    val callback = autoConnectAfterPing
+                    autoConnectAfterPing = null
+                    callback?.invoke(true)
                 } else {
-                    toastError("پینگ قابل استفاده‌ای پیدا نشد؛ دوباره تست کنید")
+                    val next = autoPickRemainingServers
+                        .dropWhile { it.guid != currentGuid }
+                        .drop(1)
+                        .firstOrNull()
+                    if (next != null) {
+                        autoPickCurrentGuid = next.guid
+                        testAllRealPing(serversOverride = listOf(next))
+                        return@launch
+                    }
+
+                    selectBestKianNetAfterPing = false
+                    autoPickRemainingServers = emptyList()
+                    autoPickCurrentGuid = null
+                    toastError("هیچ سرور سبزی پیدا نشد؛ اتصال انجام نشد.")
+                    val callback = autoConnectAfterPing
+                    autoConnectAfterPing = null
+                    callback?.invoke(false)
                 }
-                val connectCallback = autoConnectAfterPing
-                autoConnectAfterPing = null
-                connectCallback?.invoke(best != null)
             }
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
