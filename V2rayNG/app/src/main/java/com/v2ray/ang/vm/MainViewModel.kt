@@ -284,8 +284,10 @@ class MainViewModel(
                     val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
                     queueTestResult(event.result, request)
                     if (uiState.value.selectedGuid == event.result.guid) {
+                        // Publish the selected server's ping immediately so the home
+                        // indicator updates in the same UI frame as the probe result.
                         _uiState.update {
-                            it.copy(livePingMillis = event.result.delayMillis.takeIf { value -> value > 0L })
+                            it.copy(livePingMillis = event.result.delayMillis.takeIf { value -> value >= 0L })
                         }
                     }
 
@@ -1207,6 +1209,7 @@ class MainViewModel(
         _uiState.update {
             it.copy(
                 isTesting = true,
+                livePingMillis = null,
                 status = MainStatus.Testing
             )
         }
