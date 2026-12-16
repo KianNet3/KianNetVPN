@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
+import com.v2ray.ang.handler.KianNetCloudClient
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -60,6 +61,8 @@ import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import coil3.compose.AsyncImage
@@ -80,6 +83,7 @@ fun MainScreen(
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         onAction(MainAction.FetchKianNetServers)
@@ -89,10 +93,25 @@ fun MainScreen(
         }
     }
 
-    LaunchedEffect(isRunning) {
+    LaunchedEffect(isRunning, uiState.selectedGuid) {
         if (isRunning) {
+            var lastHeartbeatAt = 0L
             while (true) {
                 mainViewModel.requestLivePing()
+                val guid = uiState.selectedGuid
+                if (!guid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(guid) &&
+                    System.currentTimeMillis() - lastHeartbeatAt >= 30_000L
+                ) {
+                    lastHeartbeatAt = System.currentTimeMillis()
+                    val quota = runCatching {
+                        withContext(Dispatchers.IO) { KianNetCloudClient.heartbeat(context) }
+                    }.getOrNull()
+                    if (quota != null && !quota.active && quota.remainingMs <= 0L) {
+                        onAction(MainAction.ToggleService)
+                        mainViewModel.toastError("سهمیه اتصال شما در سرور به پایان رسید")
+                        break
+                    }
+                }
                 delay(10_000L)
             }
         }
