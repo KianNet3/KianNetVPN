@@ -91,6 +91,21 @@ fun MainScreen(
         runCatching { KianNetCloudClient.deviceId(context) }.getOrDefault("در انتظار شناسه دستگاه")
     }
 
+    // Pull admin-controlled policy and register this installation with the central API.
+    LaunchedEffect(Unit) {
+        runCatching {
+            withContext(Dispatchers.IO) {
+                val settings = KianNetCloudClient.bootstrap()
+                KianNetFreeQuotaManager.configure(
+                    enabled = settings.optBoolean("freeQuotaEnabled", true),
+                    totalMinutes = settings.optInt("freeQuotaTotalMinutes", 70),
+                    firstSessionMinutes = settings.optInt("freeQuotaFirstSessionMinutes", 40)
+                )
+                KianNetCloudClient.registerDevice(context)
+            }
+        }.onFailure { mainViewModel.toastError("ارتباط با سرور مرکزی برقرار نشد: ${it.message.orEmpty()}") }
+    }
+
     LaunchedEffect(Unit) {
         onAction(MainAction.FetchKianNetServers)
         while (true) {
@@ -137,8 +152,18 @@ fun MainScreen(
         }
 
         if (!isRunning) {
+            withContext(Dispatchers.IO) { KianNetCloudClient.stop(context) }
             KianNetFreeQuotaManager.stop()
             freeQuotaRemainingMs = KianNetFreeQuotaManager.remainingMs()
+            return@LaunchedEffect
+        }
+
+        val cloudStarted = runCatching {
+            withContext(Dispatchers.IO) { KianNetCloudClient.start(context) }
+        }.getOrNull()
+        if (cloudStarted == null || !cloudStarted.active || cloudStarted.remainingMs <= 0L) {
+            onAction(MainAction.ToggleService)
+            mainViewModel.toastError("سهمیه یا ارتباط سرور مرکزی در دسترس نیست")
             return@LaunchedEffect
         }
 
@@ -160,6 +185,7 @@ fun MainScreen(
                 delay(1000L)
             }
         } finally {
+            withContext(Dispatchers.IO) { KianNetCloudClient.stop(context) }
             KianNetFreeQuotaManager.stop()
         }
     }
