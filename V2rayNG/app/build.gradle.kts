@@ -21,6 +21,10 @@ android {
         versionCode = 768
         versionName = "2.4.6"
 
+        val apiBase = providers.gradleProperty("KIANNET_API_BASE_URL").orElse("").get()
+            .replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "KIANNET_API_BASE_URL", "\"$apiBase\"")
+
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
             abi {
