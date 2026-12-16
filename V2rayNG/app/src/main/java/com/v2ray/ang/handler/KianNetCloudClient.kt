@@ -89,6 +89,9 @@ object KianNetCloudClient {
         return id to secret
     }
 
+    /** Registers this device for administration without opening or charging a quota session. */
+    fun registerDevice(context: Context) { auth(context) }
+
     /** Stable device code shown in the app and associated with the server-side quota record. */
     fun deviceId(context: Context): String = identity(context).first
 
