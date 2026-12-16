@@ -300,17 +300,29 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun startV2Ray() {
-        val base = BuildConfig.KIANNET_API_BASE_URL.trimEnd('/')
-        if (!base.startsWith("https://")) {
-            toast("سرور مرکزی KianNet برای این نسخه تنظیم نشده است")
-            return
-        }
         val selectedGuid = mainViewModel.uiState.value.selectedGuid
         val isFree = !selectedGuid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(selectedGuid)
+        val base = BuildConfig.KIANNET_API_BASE_URL.trim().trimEnd('/')
+
+        // Dedicated/imported profiles are never charged or gated by the free-folder quota.
+        // Device registration is best-effort so the admin panel can still discover the device.
+        if (!isFree) {
+            Thread {
+                runCatching { KianNetCloudClient.registerDevice(this@MainActivity) }
+                runOnUiThread { startV2RayNow() }
+            }.start()
+            return
+        }
+
+        if (!base.startsWith("https://")) {
+            toast("سرور مرکزی برای سهمیه سرورهای رایگان تنظیم نشده است")
+            return
+        }
+
         val bootstrapRequest = Request.Builder().url("$base/v1/bootstrap").get().build()
         policyClient.newCall(bootstrapRequest).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                runOnUiThread { toast("ارتباط با سرور مرکزی برقرار نشد؛ اتصال امن متوقف شد") }
+                runOnUiThread { toast("ارتباط سرور سهمیه رایگان برقرار نشد؛ اتصال رایگان متوقف شد") }
             }
 
             override fun onResponse(call: Call, response: Response) {
@@ -318,7 +330,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                     response.use { if (it.isSuccessful) JSONObject(it.body?.string() ?: "") else null }
                 } catch (_: Exception) { null }
                 if (policy == null) {
-                    runOnUiThread { toast("دریافت تنظیمات مرکزی KianNet ناموفق بود") }
+                    runOnUiThread { toast("تنظیمات سهمیه سرورهای رایگان دریافت نشد") }
                     return
                 }
 
@@ -340,7 +352,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                                 updateUrl
                             )
                         } else {
-                            toast(versionResult.optString("message").ifBlank { "این نسخه دیگر مجاز نیست؛ برنامه را به‌روزرسانی کن" })
+                            toast(versionResult.optString("message").ifBlank { "نسخه برنامه نیاز به بررسی دارد" })
                         }
                         return@runOnUiThread
                     }
@@ -360,24 +372,20 @@ open class MainActivity : HelperBaseComponentActivity() {
                         policy.optBoolean("maintenance", false) -> toast(message)
                         !policy.optBoolean("enabled", true) -> toast(message)
                         else -> {
-                            if (isFree) {
-                                Thread {
-                                    try {
-                                        val quota = KianNetCloudClient.start(this@MainActivity)
-                                        if (quota.remainingMs <= 0L || !quota.enabled) {
-                                            runOnUiThread { toast("سهمیه یا اشتراک فعال برای اتصال باقی نمانده است") }
-                                            return@Thread
-                                        }
-                                        runOnUiThread { continueKianNetStart(policy) }
-                                    } catch (error: Exception) {
-                                        runOnUiThread {
-                                            toast(error.message ?: "شروع سهمیه از سرور تأیید نشد")
-                                        }
+                            Thread {
+                                try {
+                                    val quota = KianNetCloudClient.start(this@MainActivity)
+                                    if (quota.remainingMs <= 0L || !quota.enabled) {
+                                        runOnUiThread { toast("سهمیه روزانه پوشه رایگان تمام شده است") }
+                                        return@Thread
                                     }
-                                }.start()
-                            } else {
-                                continueKianNetStart(policy)
-                            }
+                                    runOnUiThread { continueKianNetStart(policy) }
+                                } catch (error: Exception) {
+                                    runOnUiThread {
+                                        toast(error.message ?: "تأیید سهمیه رایگان از سرور ناموفق بود")
+                                    }
+                                }
+                            }.start()
                         }
                     }
                 }
