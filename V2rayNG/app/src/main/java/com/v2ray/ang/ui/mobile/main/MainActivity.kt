@@ -35,6 +35,7 @@ import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
+import com.v2ray.ang.handler.KianNetCloudClient
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
@@ -211,6 +212,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainAction.OpenReferralBot -> Utils.openUri(this, "https://t.me/KianNet3bot")
             MainAction.OpenKianNetSupport -> Utils.openUri(this, "https://t.me/kian_20260")
             MainAction.Exit -> {
+                stopCloudQuotaIfNeeded()
                 LauncherManager.stopService(this)
                 finishAndRemoveTask()
             }
@@ -244,6 +246,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun handleFabAction() {
         if (mainViewModel.uiState.value.isRunning) {
+            stopCloudQuotaIfNeeded()
             LauncherManager.stopService(this)
         } else {
             requestServiceStart()
@@ -267,37 +270,23 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun fetchRemoteAnnouncement() {
-        val request = Request.Builder()
-            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy-2.4.5.json")
-            .build()
-
+        val base = BuildConfig.KIANNET_API_BASE_URL.trimEnd('/')
+        if (!base.startsWith("https://")) return
+        val request = Request.Builder().url("$base/v1/bootstrap").get().build()
         policyClient.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = Unit
-
             override fun onResponse(call: Call, response: Response) {
                 val policy = try {
-                    response.use {
-                        if (it.isSuccessful) JSONObject(it.body?.string() ?: "") else null
-                    }
-                } catch (_: Exception) {
-                    null
-                } ?: return
-
-                KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
-                    policy.optInt("freeConfigRefreshMinutes", 30)
-                )
+                    response.use { if (it.isSuccessful) JSONObject(it.body?.string() ?: "") else null }
+                } catch (_: Exception) { null } ?: return
                 if (!policy.optBoolean("announcementEnabled", false)) return
-                val title = policy.optString("announcementTitle", "").trim()
-                val message = policy.optString("announcementText", "").trim()
-                val updatedAt = policy.optString("announcementUpdatedAt", "").trim()
+                val title = policy.optString("announcementTitle").trim()
+                val message = policy.optString("announcementText").trim()
+                val updatedAt = policy.optString("serverTime").trim()
                 if (message.isBlank() || updatedAt.isBlank()) return
-
                 val preferences = getSharedPreferences("kiannet_remote_policy", MODE_PRIVATE)
                 if (preferences.getString("last_announcement", "") == updatedAt) return
-
-                runOnUiThread {
-                    remoteAnnouncementState.value = RemoteAnnouncement(title, message, updatedAt)
-                }
+                runOnUiThread { remoteAnnouncementState.value = RemoteAnnouncement(title, message, updatedAt) }
             }
         })
     }
@@ -311,45 +300,47 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun startV2Ray() {
-        val request = Request.Builder()
-            .url("https://raw.githubusercontent.com/KianNet3/KianNet-VPN-Admin/main/policy-2.4.5.json")
-            .build()
-
-        policyClient.newCall(request).enqueue(object : Callback {
+        val base = BuildConfig.KIANNET_API_BASE_URL.trimEnd('/')
+        if (!base.startsWith("https://")) {
+            toast("سرور مرکزی KianNet برای این نسخه تنظیم نشده است")
+            return
+        }
+        val selectedGuid = mainViewModel.uiState.value.selectedGuid
+        val isFree = !selectedGuid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(selectedGuid)
+        val bootstrapRequest = Request.Builder().url("$base/v1/bootstrap").get().build()
+        policyClient.newCall(bootstrapRequest).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                runOnUiThread {
-                    toast("سرور کنترل در دسترس نیست؛ اتصال ادامه می‌یابد")
-                    startV2RayNow()
-                }
+                runOnUiThread { toast("ارتباط با سرور مرکزی برقرار نشد؛ اتصال امن متوقف شد") }
             }
 
             override fun onResponse(call: Call, response: Response) {
                 val policy = try {
-                    response.use {
-                        if (it.isSuccessful) JSONObject(it.body?.string() ?: "")
-                        else null
-                    }
-                } catch (_: Exception) {
-                    null
+                    response.use { if (it.isSuccessful) JSONObject(it.body?.string() ?: "") else null }
+                } catch (_: Exception) { null }
+                if (policy == null) {
+                    runOnUiThread { toast("دریافت تنظیمات مرکزی KianNet ناموفق بود") }
+                    return
                 }
 
-                runOnUiThread {
-                    if (policy == null) {
-                        toast("دریافت تنظیمات ناموفق بود؛ اتصال ادامه می‌یابد")
-                        startV2RayNow()
-                        return@runOnUiThread
+                val versionResult = try {
+                    val versionRequest = Request.Builder()
+                        .url("$base/app/version-check?version=" + BuildConfig.VERSION_NAME)
+                        .get().build()
+                    policyClient.newCall(versionRequest).execute().use {
+                        JSONObject(it.body?.string().orEmpty())
                     }
+                } catch (_: Exception) { JSONObject().put("allowed", false) }
 
-                    val minimumVersionCode = policy.optInt("minVersionCode", 0)
-                    if (minimumVersionCode > 0 && BuildConfig.VERSION_CODE < minimumVersionCode) {
-                        val updateUrl = policy.optString("updateUrl", "").trim()
-                        if (updateUrl.startsWith("https://", ignoreCase = true)) {
+                runOnUiThread {
+                    if (!versionResult.optBoolean("allowed", false)) {
+                        val updateUrl = versionResult.optString("download_url").trim()
+                        if (updateUrl.startsWith("https://", true)) {
                             remoteUpdateState.value = RemoteUpdateRequirement(
-                                latestVersionName = policy.optString("latestVersionName", "نسخه جدید"),
-                                updateUrl = updateUrl
+                                versionResult.optString("current_version", "نسخه جدید"),
+                                updateUrl
                             )
                         } else {
-                            toast("نسخه جدید KianNet اجباری است، اما لینک دریافت در پنل تنظیم نشده است")
+                            toast(versionResult.optString("message").ifBlank { "این نسخه دیگر مجاز نیست؛ برنامه را به‌روزرسانی کن" })
                         }
                         return@runOnUiThread
                     }
@@ -363,43 +354,55 @@ open class MainActivity : HelperBaseComponentActivity() {
                         policy.optInt("freeConfigRefreshMinutes", 30)
                     )
 
-                    val message = policy.optString(
-                        "message",
-                        "این سرویس موقتاً در دسترس نیست"
-                    )
-
+                    val message = policy.optString("message", "این سرویس موقتاً در دسترس نیست")
                     when {
                         policy.optBoolean("blocked", false) -> toast(message)
                         policy.optBoolean("maintenance", false) -> toast(message)
                         !policy.optBoolean("enabled", true) -> toast(message)
                         else -> {
-                            val guid = mainViewModel.uiState.value.selectedGuid
-                            val isFree = !guid.isNullOrBlank() &&
-                                MmkvManager.isKianNetFreeServer(guid)
-
-                            if (isFree && policy.optBoolean("adEnabled", false)) {
-                                val adText = policy.optString("adText", "").trim()
-                                val imageUrl = policy.optString("adImageUrl", "").trim()
-                                val duration = policy.optInt("adDurationSeconds", 4)
-                                    .coerceIn(1, 60)
-
-                                if (adText.isNotEmpty() || imageUrl.isNotEmpty()) {
-                                    remoteAdState.value = RemoteAd(
-                                        text = adText,
-                                        imageUrl = imageUrl,
-                                        durationSeconds = duration
-                                    )
-                                } else {
-                                    startV2RayNow()
-                                }
+                            if (isFree) {
+                                Thread {
+                                    try {
+                                        val quota = KianNetCloudClient.start(this@MainActivity)
+                                        if (quota.remainingMs <= 0L || !quota.enabled) {
+                                            runOnUiThread { toast("سهمیه یا اشتراک فعال برای اتصال باقی نمانده است") }
+                                            return@Thread
+                                        }
+                                        runOnUiThread { continueKianNetStart(policy) }
+                                    } catch (error: Exception) {
+                                        runOnUiThread {
+                                            toast(error.message ?: "شروع سهمیه از سرور تأیید نشد")
+                                        }
+                                    }
+                                }.start()
                             } else {
-                                startV2RayNow()
+                                continueKianNetStart(policy)
                             }
                         }
                     }
                 }
             }
         })
+    }
+
+    private fun continueKianNetStart(policy: JSONObject) {
+        val guid = mainViewModel.uiState.value.selectedGuid
+        val isFree = !guid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(guid)
+        if (isFree && policy.optBoolean("adEnabled", false)) {
+            val adText = policy.optString("adText", "").trim()
+            val imageUrl = policy.optString("adImageUrl", "").trim()
+            val duration = policy.optInt("adDurationSeconds", 4).coerceIn(1, 60)
+            if (adText.isNotEmpty() || imageUrl.isNotEmpty()) {
+                remoteAdState.value = RemoteAd(adText, imageUrl, duration)
+            } else startV2RayNow()
+        } else startV2RayNow()
+    }
+
+    private fun stopCloudQuotaIfNeeded() {
+        val guid = mainViewModel.uiState.value.selectedGuid
+        if (!guid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(guid)) {
+            Thread { KianNetCloudClient.stop(this) }.start()
+        }
     }
 
     private fun startV2RayNow() {
