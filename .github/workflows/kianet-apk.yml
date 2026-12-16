@@ -16,7 +16,7 @@ permissions:
 
 # Keep only the newest release build running while design commits are being finalized.
 concurrency:
-  group: kiannet-release-apk-${{ github.ref }}
+  group: kiannet-release-apk-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
