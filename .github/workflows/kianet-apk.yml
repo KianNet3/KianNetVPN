@@ -22,6 +22,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -71,7 +72,7 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew :app:assemblePlaystoreDebug -PKIANNET_UNIVERSAL_ONLY=true -PKIANNET_API_BASE_URL=https://kiannet-api-246.kian-shirvani-88.workers.dev
+          ./gradlew --no-daemon --console=plain --stacktrace --max-workers=2 :app:assemblePlaystoreDebug -PKIANNET_UNIVERSAL_ONLY=true -PKIANNET_API_BASE_URL=https://kiannet-api-246.kian-shirvani-88.workers.dev
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
