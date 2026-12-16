@@ -773,12 +773,14 @@ class MainViewModel(
                                 setRequestProperty("User-Agent", "KianNet-Android/2.4.6")
                                 setRequestProperty("Accept", "text/plain, */*")
                             }
-                            val configText = connection.use {
-                                val code = it.responseCode
+                            val configText = try {
+                                val code = connection.responseCode
                                 if (code !in 200..299) {
                                     throw IllegalStateException("HTTP $code from free config source")
                                 }
-                                it.inputStream.bufferedReader(Charsets.UTF_8).use { reader -> reader.readText() }
+                                connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader -> reader.readText() }
+                            } finally {
+                                connection.disconnect()
                             }
                             if (configText.isBlank()) {
                                 throw IllegalStateException("Free config source returned an empty list")
@@ -792,7 +794,7 @@ class MainViewModel(
                             lastFailure = IllegalStateException("No supported V2Ray configs were parsed from $source")
                         } catch (error: Exception) {
                             lastFailure = error
-                            LogUtil.w(AppConfig.TAG, "Free config source failed: $source", error)
+                            LogUtil.e(AppConfig.TAG, "Free config source failed: $source", error)
                         }
                     }
 
