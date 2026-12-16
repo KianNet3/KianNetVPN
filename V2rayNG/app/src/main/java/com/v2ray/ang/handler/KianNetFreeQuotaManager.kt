@@ -58,6 +58,19 @@ object KianNetFreeQuotaManager {
         }
     }
 
+    /** Syncs the local display/first-session timer from the authoritative server quota. */
+    fun syncFromCloud(remainingMs: Long, totalMs: Long, activeOnServer: Boolean = false) {
+        val safeTotal = (totalMs / 60_000L).coerceIn(2L, 1440L)
+        val safeRemaining = remainingMs.coerceIn(0L, safeTotal * 60_000L)
+        synchronized(lock) {
+            MmkvManager.encodeSettings(KEY_TOTAL_MINUTES, safeTotal)
+            MmkvManager.encodeSettings(KEY_FIRST_MINUTES, minOf(40L, safeTotal - 1L).coerceAtLeast(1L))
+            MmkvManager.encodeSettings(KEY_DATE, today())
+            MmkvManager.encodeSettings(KEY_USED, safeTotal * 60_000L - safeRemaining)
+            if (!activeOnServer && active) stopLocked()
+        }
+    }
+
     private fun today(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("Asia/Tehran")

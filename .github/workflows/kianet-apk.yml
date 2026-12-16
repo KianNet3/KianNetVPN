@@ -1,5 +1,6 @@
-# KianNet 2.4.5 release build, design-complete v60
-# Build trigger refresh: 2026-12-07
+# KianNet 2.4.6 engineering test build
+# Isolated engineering branch; never deploys production services.
+# Validation refresh: 2026-12-16.
 name: Build KianNet APK
 
 on:
@@ -8,18 +9,20 @@ on:
     branches:
       - kian-sync-2.4.3
       - kian-release-2.4.5
+      - kian-release-2.4.6-engineering
 
 permissions:
   contents: write
 
 # Keep only the newest release build running while design commits are being finalized.
 concurrency:
-  group: kiannet-release-apk-${{ github.ref }}
+  group: kiannet-release-apk-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -69,11 +72,20 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew :app:assemblePlaystoreDebug
+          ./gradlew --no-daemon --console=plain --stacktrace --max-workers=2 :app:assemblePlaystoreDebug -PKIANNET_UNIVERSAL_ONLY=true -PKIANNET_API_BASE_URL=https://kiannet-api-246.kian-shirvani-88.workers.dev
 
-      - name: Upload APK Artifact
+      - name: Verify single Universal APK
+        run: |
+          APK_DIR="V2rayNG/app/build/outputs/apk/playstore/debug"
+          APK="$APK_DIR/KianNet-VPN_2.4.6_universal.apk"
+          test -f "$APK"
+          COUNT="$(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' | wc -l)"
+          test "$COUNT" -eq 1
+          ls -lh "$APK"
+
+      - name: Upload Universal APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KianNet-VPN-v60-final
-          path: V2rayNG/app/build/outputs/apk/playstore/debug/*.apk
+          name: KianNet-VPN-2.4.6-Universal
+          path: V2rayNG/app/build/outputs/apk/playstore/debug/KianNet-VPN_2.4.6_universal.apk
           if-no-files-found: error

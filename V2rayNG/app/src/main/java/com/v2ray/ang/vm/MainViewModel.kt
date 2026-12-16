@@ -748,58 +748,87 @@ class MainViewModel(
     private fun fetchKianNetServers() {
         launchLoading {
             try {
+                val targetGroupId = "KIANNET_FREE_CONFIGS"
                 val result = withContext(ioDispatcher) {
-                    val sourceUrl = URL("https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt")
-                    val connection = sourceUrl.openConnection().apply {
-                        connectTimeout = 15000
-                        readTimeout = 25000
-                        setRequestProperty("User-Agent", "KianNet-Android")
-                    }
-                    val configText = connection.getInputStream()
-                        .bufferedReader(Charsets.UTF_8)
-                        .use { it.readText() }
-
-                    if (configText.isBlank()) {
-                        throw IllegalStateException("KianNet config list is empty")
-                    }
-
-                    val targetGroupId = "KIANNET_FREE_CONFIGS"
+                    val sourceUrls = listOf(
+                        "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/verified/configs.txt",
+                        "https://cdn.jsdelivr.net/gh/0xRadikal/Free-v2ray-Configs@main/verified/configs.txt",
+                        "https://raw.githubusercontent.com/0xRadikal/Free-v2ray-Configs/main/top100.txt",
+                        "https://cdn.jsdelivr.net/gh/0xRadikal/Free-v2ray-Configs@main/top100.txt"
+                    )
                     val freeSubscription =
                         MmkvManager.decodeSubscription(targetGroupId) ?: SubscriptionItem()
                     freeSubscription.remarks = "KianNet Free"
                     MmkvManager.encodeSubscription(targetGroupId, freeSubscription)
 
-                    val importResult = importBatchConfigFromText(
-                        configText,
-                        targetGroupId,
-                        false
-                    )
+                    var imported = 0 to 0
+                    var lastFailure: Exception? = null
+                    for (source in sourceUrls) {
+                        try {
+                            val connection = (URL(source).openConnection() as java.net.HttpURLConnection).apply {
+                                connectTimeout = 12000
+                                readTimeout = 20000
+                                instanceFollowRedirects = true
+                                useCaches = false
+                                setRequestProperty("User-Agent", "KianNet-Android/2.4.6")
+                                setRequestProperty("Accept", "text/plain, */*")
+                            }
+                            val configText = try {
+                                val code = connection.responseCode
+                                if (code !in 200..299) {
+                                    throw IllegalStateException("HTTP $code from free config source")
+                                }
+                                connection.inputStream.bufferedReader(Charsets.UTF_8).readText()
+                            } finally {
+                                connection.disconnect()
+                            }
+                            if (configText.isBlank()) {
+                                throw IllegalStateException("Free config source returned an empty list")
+                            }
 
-                    if (importResult.first > 0) {
-                        val freeGuids = MmkvManager.decodeServerList(targetGroupId)
-                        MmkvManager.replaceKianNetFreeServers(freeGuids)
+                            val candidate = importBatchConfigFromText(configText, targetGroupId, false)
+                            if (candidate.first > 0 || candidate.second > 0) {
+                                imported = candidate
+                                break
+                            }
+                            lastFailure = IllegalStateException("No supported V2Ray configs were parsed from $source")
+                        } catch (error: Exception) {
+                            lastFailure = error
+                            LogUtil.e(AppConfig.TAG, "Free config source failed: $source", error)
+                        }
                     }
-                    importResult
+
+                    if (imported.first <= 0 && imported.second <= 0) {
+                        throw IllegalStateException(
+                            "دریافت کانفیگ‌های رایگان ناموفق بود؛ منابع اصلی و جایگزین پاسخ معتبر ندادند",
+                            lastFailure
+                        )
+                    }
+
+                    val freeGuids = MmkvManager.decodeServerList(targetGroupId)
+                    if (freeGuids.isEmpty()) {
+                        throw IllegalStateException("کانفیگ رایگان قابل استفاده‌ای وارد نشد")
+                    }
+                    MmkvManager.replaceKianNetFreeServers(freeGuids)
+                    imported
                 }
 
                 val (count, countSub) = result
                 if (count > 0 || countSub > 0) {
-                    setSelectedSubscriptionId("KIANNET_FREE_CONFIGS")
-                    _uiState.update {
-                        it.copy(selectedGroupId = "KIANNET_FREE_CONFIGS")
-                    }
+                    setSelectedSubscriptionId(targetGroupId)
+                    _uiState.update { it.copy(selectedGroupId = targetGroupId, searchQuery = "") }
                     if (count > 0) {
                         toast(getString(R.string.title_import_config_count, count))
                     }
                     setupGroupTab(forceRefresh = true)
                 } else {
-                    toastError(R.string.toast_failure)
+                    toastError("هیچ کانفیگ رایگان معتبری پیدا نشد")
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to fetch KianNet configs", e)
-                toastError(R.string.toast_failure)
+                toastError(e.message ?: "دریافت کانفیگ‌های رایگان KianNet ناموفق بود")
             }
         }
     }

@@ -18,25 +18,31 @@ android {
         applicationId = "com.kiannet.vpn"
         minSdk = 30
         targetSdk = 37
-        versionCode = 767
-        versionName = "2.4.5"
+        versionCode = 768
+        versionName = "2.4.6"
+
+        val apiBase = providers.gradleProperty("KIANNET_API_BASE_URL").orElse("").get()
+            .replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "KIANNET_API_BASE_URL", "\"$apiBase\"")
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
+        val universalOnly = providers.gradleProperty("KIANNET_UNIVERSAL_ONLY").orNull == "true"
         splits {
             abi {
-                isEnable = true
+                // Universal-only release: disable ABI split outputs entirely.
+                // With splits disabled, Gradle packages all supported native ABIs in one APK.
+                isEnable = !universalOnly
                 reset()
-                if (!abiFilterList.isNullOrEmpty()) {
-                    include(*abiFilterList.toTypedArray())
+                if (!universalOnly) {
+                    if (!abiFilterList.isNullOrEmpty()) {
+                        include(*abiFilterList.toTypedArray())
+                    } else {
+                        include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+                    }
+                    isUniversalApk = abiFilterList.isNullOrEmpty()
                 } else {
-                    include(
-                        "arm64-v8a",
-                        "armeabi-v7a",
-                        "x86_64",
-                        "x86"
-                    )
+                    isUniversalApk = false
                 }
-                isUniversalApk = abiFilterList.isNullOrEmpty()
             }
         }
 
