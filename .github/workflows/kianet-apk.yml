@@ -1,5 +1,5 @@
-# KianNet 2.4.5 release build, design-complete v60
-# Build trigger refresh: 2026-12-07
+# KianNet 2.4.6 engineering test build
+# Isolated engineering branch; never deploys production services.
 name: Build KianNet APK
 
 on:
@@ -8,6 +8,7 @@ on:
     branches:
       - kian-sync-2.4.3
       - kian-release-2.4.5
+      - kian-release-2.4.6-engineering
 
 permissions:
   contents: write
@@ -69,11 +70,11 @@ jobs:
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew :app:assemblePlaystoreDebug
+          ./gradlew :app:assemblePlaystoreDebug -PKIANNET_UNIVERSAL_ONLY=true -PKIANNET_API_BASE_URL=https://kiannet-api-246.kian-shirvani-88.workers.dev
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KianNet-VPN-v60-final
+          name: KianNet-VPN-2.4.6-engineering-test
           path: V2rayNG/app/build/outputs/apk/playstore/debug/*.apk
           if-no-files-found: error
