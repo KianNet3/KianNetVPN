@@ -778,7 +778,7 @@ class MainViewModel(
                                 if (code !in 200..299) {
                                     throw IllegalStateException("HTTP $code from free config source")
                                 }
-                                connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader -> reader.readText() }
+                                connection.inputStream.bufferedReader(Charsets.UTF_8).readText()
                             } finally {
                                 connection.disconnect()
                             }
