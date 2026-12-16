@@ -1,5 +1,6 @@
 # KianNet 2.4.6 engineering test build
 # Isolated engineering branch; never deploys production services.
+# Validation refresh: 2026-12-16.
 name: Build KianNet APK
 
 on:
