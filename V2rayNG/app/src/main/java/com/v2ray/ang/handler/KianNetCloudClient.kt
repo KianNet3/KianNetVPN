@@ -89,6 +89,9 @@ object KianNetCloudClient {
         return id to secret
     }
 
+    /** Stable device code shown in the app and associated with the server-side quota record. */
+    fun deviceId(context: Context): String = identity(context).first
+
     fun bootstrap(): JSONObject = call("/v1/bootstrap")
 
     fun versionCheck(): JSONObject =
