@@ -68,6 +68,9 @@ import kotlinx.coroutines.launch
 import coil3.compose.AsyncImage
 import android.content.Intent
 import android.net.Uri
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 
 // Set these source constants to publish a home-screen image ad without connecting an admin panel.
 private const val HOME_AD_IMAGE_URL = ""
@@ -84,6 +87,9 @@ fun MainScreen(
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
     val context = LocalContext.current
+    val deviceCode = remember(context) {
+        runCatching { KianNetCloudClient.deviceId(context) }.getOrDefault("در انتظار شناسه دستگاه")
+    }
 
     LaunchedEffect(Unit) {
         onAction(MainAction.FetchKianNetServers)
@@ -97,7 +103,6 @@ fun MainScreen(
         if (isRunning) {
             var lastHeartbeatAt = 0L
             while (true) {
-                mainViewModel.requestLivePing()
                 val guid = uiState.selectedGuid
                 if (!guid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(guid) &&
                     System.currentTimeMillis() - lastHeartbeatAt >= 30_000L
@@ -416,16 +421,33 @@ fun MainScreen(
                             androidx.compose.foundation.layout.Spacer(Modifier.height(26.dp))
                             Box(
                                 modifier = Modifier
-                                    .size(150.dp)
+                                    .size(158.dp)
                                     .clip(CircleShape)
-                                    .background(connectionColor.copy(alpha = 0.13f))
-                                    .border(3.dp, connectionColor, CircleShape)
+                                    .background(androidx.compose.ui.graphics.Color(0xFF080A12))
+                                    .border(10.dp, connectionColor, CircleShape)
                                     .clickable { onAction(MainAction.ToggleService) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("⏻", color = connectionColor, fontSize = 78.sp)
+                                Icon(
+                                    painter = painterResource(android.R.drawable.ic_lock_power_off),
+                                    contentDescription = "دکمه پاور و اتصال",
+                                    tint = connectionColor,
+                                    modifier = Modifier.size(76.dp)
+                                )
                             }
-                            androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+                            Box(
+                                modifier = Modifier.fillMaxWidth().padding(end = 64.dp),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                Button(
+                                    onClick = { onAction(MainAction.TestCurrentServer) },
+                                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp)
+                                ) {
+                                    Text("Ping")
+                                }
+                            }
+                            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
                             Text(
                                 if (isRunning) "اتصال برقرار است" else "برای اتصال لمس کنید",
                                 color = connectionColor,
@@ -437,6 +459,16 @@ fun MainScreen(
                                     color = androidx.compose.ui.graphics.Color(0xFF35C98A)
                                 )
                             }
+                            Text(
+                                "کد آیدی: $deviceCode",
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.clickable {
+                                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                    clipboard?.setPrimaryClip(ClipData.newPlainText("KianNet Device ID", deviceCode))
+                                    Toast.makeText(context, "کد آیدی کپی شد", Toast.LENGTH_SHORT).show()
+                                }
+                            )
                             freeQuotaRemainingMs?.let { remaining ->
                                 val seconds = remaining.coerceAtLeast(0L) / 1000L
                                 Text(
