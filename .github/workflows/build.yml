@@ -68,7 +68,7 @@ jobs:
 
       - name: Build KianNet APK
         working-directory: V2rayNG
-        run: ./gradlew :app:assemblePlaystoreDebug --stacktrace
+        run: ./gradlew :app:assemblePlaystoreDebug -PKIANNET_API_BASE_URL=https://kiannet-api-staging.kian-shirvani-88.workers.dev --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
