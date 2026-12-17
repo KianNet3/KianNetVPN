@@ -146,7 +146,10 @@ object KianNetCloudClient {
                     if (!quota.active || quota.remainingMs <= 0L) {
                         endHeartbeat()
                         com.v2ray.ang.core.LauncherManager.stopService(context)
-                        context.toast("سهمیه رایگان روزانه تمام شد")
+                        context.toast(
+                            if (quota.remainingMs > 0L) "زمان این نشست رایگان تمام شد؛ برای ادامه دوباره متصل شوید"
+                            else "سهمیه رایگان روزانه تمام شد"
+                        )
                     }
                 } catch (_: Exception) {
                     // The next heartbeat retries; server-side settlement remains authoritative.
