@@ -2,9 +2,6 @@ name: KianNet Google Play Release
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - kian-google-play-246
 
 permissions:
   contents: read
