@@ -25,7 +25,17 @@ object NotificationManager {
 
     private var mBuilder: NotificationCompat.Builder? = null
 
-    
+    /**
+     * Builds a branded notification title while retaining the selected profile's country flag.
+     * The original profile remark is never exposed in the Android notification.
+     */
+    private fun getBrandedNotificationTitle(currentConfig: ProfileItem?): String {
+        val remarks = currentConfig?.remarks.orEmpty()
+        val countryFlag = Regex("\\uD83C[\\uDDE6-\\uDDFF]{2}")
+            .find(remarks)
+            ?.value
+        return if (countryFlag.isNullOrBlank()) "KianNet" else "$countryFlag KianNet"
+    }
 
     /**
      * Shows the notification.
@@ -33,9 +43,6 @@ object NotificationManager {
      */
     fun showNotification(currentConfig: ProfileItem?) {
         val service = getService() ?: return
-
-        // Reset last query time to avoid querying stats too soon after showing the notification
-
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
 
         val startMainIntent = Intent(service, MainActivity::class.java)
@@ -55,14 +62,12 @@ object NotificationManager {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 createNotificationChannel()
             } else {
-                // If earlier version channel ID is not used
-                // https://developer.android.com/reference/android/support/v4/app/NotificationCompat.Builder.html#NotificationCompat.Builder(android.content.Context)
                 ""
             }
 
         mBuilder = NotificationCompat.Builder(service, channelId)
             .setSmallIcon(R.drawable.ic_stat_kianet)
-            .setContentTitle(currentConfig?.remarks ?: service.getString(R.string.app_name))
+            .setContentTitle(getBrandedNotificationTitle(currentConfig))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
             .setShowWhen(false)
@@ -79,15 +84,13 @@ object NotificationManager {
                 restartV2RayPendingIntent
             )
 
-        //mBuilder?.setDefaults(NotificationCompat.FLAG_ONLY_ALERT_ONCE)
-
         service.startForeground(NOTIFICATION_ID, mBuilder?.build())
     }
 
     /**
      * Fulfills or refreshes the foreground-service contract before a start command can
-     * return early. A duplicate startForegroundService call still requires the service
-     * to enter foreground state promptly, even when the core is already running.
+     * return early. A duplicate startForegroundService call still requires the service to
+     * enter foreground state promptly, even when the core is already running.
      */
     fun ensureForeground() {
         val service = getService() ?: return
@@ -101,11 +104,8 @@ object NotificationManager {
     fun cancelNotification() {
         val service = getService() ?: return
         service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
-
         mBuilder = null
     }
-
-    
 
     /**
      * Creates a notification channel for Android O and above.
@@ -119,7 +119,6 @@ object NotificationManager {
             context = service,
             channelId = channelId,
             channelNameRes = R.string.notification_channel_service,
-            // Foreground-service notifications must remain visible; LOW is silent but valid.
             importance = NotificationManager.IMPORTANCE_LOW,
         ) {
             lightColor = Color.DKGRAY
@@ -127,15 +126,6 @@ object NotificationManager {
         }
         return channelId
     }
-
-    
-
-    
-
-    
-
-    
-
 
     /**
      * Shows a persistent, independent notification when the free quota ends.
