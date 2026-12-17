@@ -6,6 +6,7 @@ on:
     branches:
       - kian-version-14
       - kian-branding
+      - kian-panel-full-control-246
   workflow_dispatch:
 
 permissions:
