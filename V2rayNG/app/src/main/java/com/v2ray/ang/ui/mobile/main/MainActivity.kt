@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
@@ -80,6 +81,7 @@ private data class RemoteAd(
     val title: String,
     val text: String,
     val imageUrl: String,
+    val targetUrl: String,
     val durationSeconds: Int
 )
 
@@ -420,7 +422,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             val duration = policy.optInt("adDurationSeconds", 8).coerceIn(1, 60)
             if (adText.isNotEmpty() || imageUrl.isNotEmpty()) {
                 preferences.edit().putLong("last_ad_at", System.currentTimeMillis()).apply()
-                remoteAdState.value = RemoteAd(adTitle, adText, imageUrl, duration)
+                remoteAdState.value = RemoteAd(adTitle, adText, imageUrl, policy.optString("adTargetUrl", "").trim(), duration)
             } else startV2RayNow()
         } else startV2RayNow()
     }
@@ -543,6 +545,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
 @Composable
 private fun RemoteAdDialog(ad: RemoteAd, onFinished: () -> Unit) {
+    val context = LocalContext.current
     val remaining = remember(ad) { mutableIntStateOf(ad.durationSeconds) }
 
     androidx.compose.runtime.LaunchedEffect(ad) {
@@ -573,6 +576,12 @@ private fun RemoteAdDialog(ad: RemoteAd, onFinished: () -> Unit) {
                 Text("اتصال پس از ${remaining.intValue} ثانیه...")
             }
         },
-        confirmButton = {}
+        confirmButton = {
+            if (ad.targetUrl.startsWith("https://", true)) {
+                Button(onClick = { Utils.openUri(context, ad.targetUrl) }) {
+                    Text("مشاهده تبلیغ")
+                }
+            }
+        }
     )
 }
