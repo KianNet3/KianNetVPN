@@ -1,0 +1,89 @@
+name: KianNet Google Play QA Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - kian-google-play-246
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiannet-google-play-qa
+  cancel-in-progress: true
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+      - name: Install NDK
+        run: |
+          yes | sdkmanager --channel=0 --install "ndk;30.0.16248370"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+
+      - name: Build native HEV
+        run: |
+          bash compile-hevtun.sh
+          mkdir -p V2rayNG/app/libs
+          cp -r libs V2rayNG/app/
+
+      - name: Get Xray library version
+        run: |
+          cd AndroidLibXrayLite
+          echo "CURRENT_TAG=$(git describe --tags --abbrev=0)" >> "$GITHUB_ENV"
+
+      - name: Download libv2ray
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: '2dust/AndroidLibXrayLite'
+          tag: ${{ env.CURRENT_TAG }}
+          fileName: 'libv2ray.aar'
+          out-file-path: V2rayNG/app/libs/
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run lint and unit tests
+        working-directory: V2rayNG
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain --stacktrace --max-workers=2 :app:lintPlaystoreDebug :app:testPlaystoreDebugUnitTest
+
+      - name: Build QA APK
+        working-directory: V2rayNG
+        run: |
+          ./gradlew --no-daemon --console=plain --stacktrace --max-workers=2 :app:assemblePlaystoreDebug -PKIANNET_UNIVERSAL_ONLY=true -PKIANNET_API_BASE_URL=https://kiannet-api-246.kian-shirvani-88.workers.dev
+
+      - name: Verify QA APK
+        run: |
+          APK="V2rayNG/app/build/outputs/apk/playstore/debug/KianNet-VPN_2.4.6_universal.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
+          sha256sum "$APK"
+
+      - name: Upload QA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: KianNet-Google-Play-QA-2.4.6
+          path: V2rayNG/app/build/outputs/apk/playstore/debug/KianNet-VPN_2.4.6_universal.apk
+          if-no-files-found: error
+          retention-days: 14
