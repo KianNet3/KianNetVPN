@@ -371,8 +371,17 @@ open class MainActivity : HelperBaseComponentActivity() {
 
                     if (!isFree) {
                         Thread {
-                            runCatching { KianNetCloudClient.registerDevice(this@MainActivity) }
-                            runOnUiThread { startV2RayNow() }
+                            try {
+                                KianNetCloudClient.registerDevice(this@MainActivity)
+                                // A status request validates the user's active/blocked state without
+                                // consuming free quota for a dedicated server.
+                                KianNetCloudClient.status(this@MainActivity)
+                                runOnUiThread { startV2RayNow() }
+                            } catch (error: Exception) {
+                                runOnUiThread {
+                                    toast(error.message ?: "تأیید دسترسی حساب از پنل مدیریت ناموفق بود")
+                                }
+                            }
                         }.start()
                         return@runOnUiThread
                     }
