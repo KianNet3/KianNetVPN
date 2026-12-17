@@ -10,6 +10,7 @@ on:
       - kian-sync-2.4.3
       - kian-release-2.4.5
       - kian-release-2.4.6-engineering
+      - kian-panel-full-control-246
 
 permissions:
   contents: write
