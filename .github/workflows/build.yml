@@ -1,7 +1,11 @@
-
 name: Build KianNetVPN
 
 on:
+  push:
+    branches:
+      - kian-panel-full-control-246
+    paths:
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
@@ -31,12 +35,10 @@ jobs:
           echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> $GITHUB_ENV
 
       - name: Build HEV libraries
-        run: |
-          bash compile-hevtun.sh
+        run: bash compile-hevtun.sh
 
       - name: Copy HEV libraries
-        run: |
-          cp -r "$GITHUB_WORKSPACE/libs" "$GITHUB_WORKSPACE/V2rayNG/app/"
+        run: cp -r "$GITHUB_WORKSPACE/libs" "$GITHUB_WORKSPACE/V2rayNG/app/"
 
       - name: Fetch AndroidLibXrayLite tag
         run: |
@@ -56,7 +58,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
