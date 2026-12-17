@@ -77,6 +77,7 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 
 private data class RemoteAd(
+    val title: String,
     val text: String,
     val imageUrl: String,
     val durationSeconds: Int
@@ -397,12 +398,20 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun continueKianNetStart(policy: JSONObject) {
         val guid = mainViewModel.uiState.value.selectedGuid
         val isFree = !guid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(guid)
-        if (isFree && policy.optBoolean("adEnabled", false)) {
+        val homeAdEnabled = policy.optBoolean("adHomeEnabled", policy.optBoolean("adEnabled", false))
+        val interstitialEnabled = policy.optBoolean("adInterstitialEnabled", false)
+        val preferences = getSharedPreferences("kiannet_remote_policy", MODE_PRIVATE)
+        val repeatMinutes = policy.optInt("adRepeatMinutes", 60).coerceIn(1, 1440)
+        val lastAdAt = preferences.getLong("last_ad_at", 0L)
+        val repeatElapsed = System.currentTimeMillis() - lastAdAt >= repeatMinutes * 60_000L
+        if (isFree && (homeAdEnabled || interstitialEnabled) && repeatElapsed) {
+            val adTitle = policy.optString("adTitle", "KianNet").trim().ifBlank { "KianNet" }
             val adText = policy.optString("adText", "").trim()
             val imageUrl = policy.optString("adImageUrl", "").trim()
-            val duration = policy.optInt("adDurationSeconds", 4).coerceIn(1, 60)
+            val duration = policy.optInt("adDurationSeconds", 8).coerceIn(1, 60)
             if (adText.isNotEmpty() || imageUrl.isNotEmpty()) {
-                remoteAdState.value = RemoteAd(adText, imageUrl, duration)
+                preferences.edit().putLong("last_ad_at", System.currentTimeMillis()).apply()
+                remoteAdState.value = RemoteAd(adTitle, adText, imageUrl, duration)
             } else startV2RayNow()
         } else startV2RayNow()
     }
@@ -538,7 +547,7 @@ private fun RemoteAdDialog(ad: RemoteAd, onFinished: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("تبلیغ KianNet") },
+        title = { Text(ad.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (ad.imageUrl.isNotBlank()) {
