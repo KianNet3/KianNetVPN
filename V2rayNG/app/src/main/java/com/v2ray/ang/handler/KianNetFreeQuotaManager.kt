@@ -64,7 +64,9 @@ object KianNetFreeQuotaManager {
         val safeRemaining = remainingMs.coerceIn(0L, safeTotal * 60_000L)
         synchronized(lock) {
             MmkvManager.encodeSettings(KEY_TOTAL_MINUTES, safeTotal)
-            MmkvManager.encodeSettings(KEY_FIRST_MINUTES, minOf(40L, safeTotal - 1L).coerceAtLeast(1L))
+            val configuredFirst = MmkvManager.decodeSettingsLong(KEY_FIRST_MINUTES, DEFAULT_FIRST_MINUTES)
+                .coerceIn(1L, (safeTotal - 1L).coerceAtLeast(1L))
+            MmkvManager.encodeSettings(KEY_FIRST_MINUTES, configuredFirst)
             MmkvManager.encodeSettings(KEY_DATE, today())
             MmkvManager.encodeSettings(KEY_USED, safeTotal * 60_000L - safeRemaining)
             if (!activeOnServer && active) stopLocked()

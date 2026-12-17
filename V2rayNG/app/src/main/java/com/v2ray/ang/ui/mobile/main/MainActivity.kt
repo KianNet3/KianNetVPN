@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.delay
@@ -77,8 +78,10 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 
 private data class RemoteAd(
+    val title: String,
     val text: String,
     val imageUrl: String,
+    val targetUrl: String,
     val durationSeconds: Int
 )
 
@@ -272,7 +275,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun fetchRemoteAnnouncement() {
         val base = BuildConfig.KIANNET_API_BASE_URL.trimEnd('/')
         if (!base.startsWith("https://")) return
-        val request = Request.Builder().url("$base/v1/bootstrap").get().build()
+        val request = Request.Builder().url("$base/v1/bootstrap").header("X-KianNet-Version-Code", "768").get().build()
         policyClient.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = Unit
             override fun onResponse(call: Call, response: Response) {
@@ -282,7 +285,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                 if (!policy.optBoolean("announcementEnabled", false)) return
                 val title = policy.optString("announcementTitle").trim()
                 val message = policy.optString("announcementText").trim()
-                val updatedAt = policy.optString("serverTime").trim()
+                val updatedAt = policy.optString("announcementUpdatedAt").trim().ifBlank { "$title|$message".hashCode().toString() }
                 if (message.isBlank() || updatedAt.isBlank()) return
                 val preferences = getSharedPreferences("kiannet_remote_policy", MODE_PRIVATE)
                 if (preferences.getString("last_announcement", "") == updatedAt) return
@@ -303,26 +306,15 @@ open class MainActivity : HelperBaseComponentActivity() {
         val selectedGuid = mainViewModel.uiState.value.selectedGuid
         val isFree = !selectedGuid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(selectedGuid)
         val base = BuildConfig.KIANNET_API_BASE_URL.trim().trimEnd('/')
-
-        // Dedicated/imported profiles are never charged or gated by the free-folder quota.
-        // Device registration is best-effort so the admin panel can still discover the device.
-        if (!isFree) {
-            Thread {
-                runCatching { KianNetCloudClient.registerDevice(this@MainActivity) }
-                runOnUiThread { startV2RayNow() }
-            }.start()
-            return
-        }
-
         if (!base.startsWith("https://")) {
-            toast("سرور مرکزی برای سهمیه سرورهای رایگان تنظیم نشده است")
+            toast("اتصال امن به سرور مرکزی KianNet برقرار نیست")
             return
         }
 
-        val bootstrapRequest = Request.Builder().url("$base/v1/bootstrap").get().build()
+        val bootstrapRequest = Request.Builder().url("$base/v1/bootstrap").header("X-KianNet-Version-Code", "768").get().build()
         policyClient.newCall(bootstrapRequest).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                runOnUiThread { toast("ارتباط سرور سهمیه رایگان برقرار نشد؛ اتصال رایگان متوقف شد") }
+                runOnUiThread { toast("دریافت تنظیمات پنل مدیریت ناموفق بود؛ اتصال آغاز نشد") }
             }
 
             override fun onResponse(call: Call, response: Response) {
@@ -330,7 +322,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                     response.use { if (it.isSuccessful) JSONObject(it.body?.string() ?: "") else null }
                 } catch (_: Exception) { null }
                 if (policy == null) {
-                    runOnUiThread { toast("تنظیمات سهمیه سرورهای رایگان دریافت نشد") }
+                    runOnUiThread { toast("تنظیمات پنل مدیریت دریافت نشد؛ اتصال آغاز نشد") }
                     return
                 }
 
@@ -344,21 +336,34 @@ open class MainActivity : HelperBaseComponentActivity() {
                 } catch (_: Exception) { JSONObject().put("allowed", false) }
 
                 runOnUiThread {
-                    if (!versionResult.optBoolean("allowed", false)) {
-                        val updateUrl = versionResult.optString("download_url").trim()
+                    val updateRequired = !versionResult.optBoolean("allowed", false) ||
+                        policy.optBoolean("forceUpdate", false)
+                    if (updateRequired) {
+                        val updateUrl = versionResult.optString("download_url")
+                            .ifBlank { policy.optString("updateUrl") }.trim()
                         if (updateUrl.startsWith("https://", true)) {
                             remoteUpdateState.value = RemoteUpdateRequirement(
-                                versionResult.optString("current_version", "نسخه جدید"),
+                                versionResult.optString("current_version")
+                                    .ifBlank { policy.optString("targetVersionName", "نسخه جدید") },
                                 updateUrl
                             )
                         } else {
-                            toast(versionResult.optString("message").ifBlank { "نسخه برنامه نیاز به بررسی دارد" })
+                            toast(versionResult.optString("message").ifBlank {
+                                policy.optString("message").ifBlank { "نسخه برنامه نیاز به به‌روزرسانی دارد" }
+                            })
                         }
                         return@runOnUiThread
                     }
 
+                    val message = policy.optString("message", "این سرویس موقتاً در دسترس نیست")
+                    when {
+                        policy.optBoolean("blocked", false) -> { toast(message.ifBlank { "دسترسی این نسخه مسدود شده است" }); return@runOnUiThread }
+                        policy.optBoolean("maintenance", false) -> { toast(message.ifBlank { "سرویس در حال تعمیر است" }); return@runOnUiThread }
+                        !policy.optBoolean("enabled", true) -> { toast(message.ifBlank { "سرویس موقتاً غیرفعال است" }); return@runOnUiThread }
+                    }
+
                     KianNetFreeQuotaManager.configure(
-                        enabled = policy.optBoolean("freeQuotaEnabled", true),
+                        enabled = if (isFree) policy.optBoolean("freeQuotaEnabled", true) else true,
                         totalMinutes = policy.optInt("freeQuotaTotalMinutes", 70),
                         firstSessionMinutes = policy.optInt("freeQuotaFirstSessionMinutes", 40)
                     )
@@ -366,42 +371,58 @@ open class MainActivity : HelperBaseComponentActivity() {
                         policy.optInt("freeConfigRefreshMinutes", 30)
                     )
 
-                    val message = policy.optString("message", "این سرویس موقتاً در دسترس نیست")
-                    when {
-                        policy.optBoolean("blocked", false) -> toast(message)
-                        policy.optBoolean("maintenance", false) -> toast(message)
-                        !policy.optBoolean("enabled", true) -> toast(message)
-                        else -> {
-                            Thread {
-                                try {
-                                    val quota = KianNetCloudClient.start(this@MainActivity)
-                                    if (quota.remainingMs <= 0L || !quota.enabled) {
-                                        runOnUiThread { toast("سهمیه روزانه پوشه رایگان تمام شده است") }
-                                        return@Thread
-                                    }
-                                    runOnUiThread { continueKianNetStart(policy) }
-                                } catch (error: Exception) {
-                                    runOnUiThread {
-                                        toast(error.message ?: "تأیید سهمیه رایگان از سرور ناموفق بود")
-                                    }
+                    if (!isFree) {
+                        Thread {
+                            try {
+                                KianNetCloudClient.registerDevice(this@MainActivity)
+                                // A status request validates the user's active/blocked state without
+                                // consuming free quota for a dedicated server.
+                                KianNetCloudClient.status(this@MainActivity)
+                                runOnUiThread { startV2RayNow() }
+                            } catch (error: Exception) {
+                                runOnUiThread {
+                                    toast(error.message ?: "تأیید دسترسی حساب از پنل مدیریت ناموفق بود")
                                 }
-                            }.start()
-                        }
+                            }
+                        }.start()
+                        return@runOnUiThread
                     }
+
+                    Thread {
+                        try {
+                            val quota = KianNetCloudClient.start(this@MainActivity)
+                            if (quota.remainingMs <= 0L || !quota.enabled) {
+                                runOnUiThread { toast("سهمیه روزانه پوشه رایگان تمام شده است") }
+                                return@Thread
+                            }
+                            runOnUiThread { continueKianNetStart(policy) }
+                        } catch (error: Exception) {
+                            runOnUiThread {
+                                toast(error.message ?: "تأیید سهمیه رایگان از سرور ناموفق بود")
+                            }
+                        }
+                    }.start()
                 }
             }
         })
     }
-
     private fun continueKianNetStart(policy: JSONObject) {
         val guid = mainViewModel.uiState.value.selectedGuid
         val isFree = !guid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(guid)
-        if (isFree && policy.optBoolean("adEnabled", false)) {
+        val homeAdEnabled = policy.optBoolean("adHomeEnabled", policy.optBoolean("adEnabled", false))
+        val interstitialEnabled = policy.optBoolean("adInterstitialEnabled", false)
+        val preferences = getSharedPreferences("kiannet_remote_policy", MODE_PRIVATE)
+        val repeatMinutes = policy.optInt("adRepeatMinutes", 60).coerceIn(1, 1440)
+        val lastAdAt = preferences.getLong("last_ad_at", 0L)
+        val repeatElapsed = System.currentTimeMillis() - lastAdAt >= repeatMinutes * 60_000L
+        if (isFree && (homeAdEnabled || interstitialEnabled) && repeatElapsed) {
+            val adTitle = policy.optString("adTitle", "KianNet").trim().ifBlank { "KianNet" }
             val adText = policy.optString("adText", "").trim()
             val imageUrl = policy.optString("adImageUrl", "").trim()
-            val duration = policy.optInt("adDurationSeconds", 4).coerceIn(1, 60)
+            val duration = policy.optInt("adDurationSeconds", 8).coerceIn(1, 60)
             if (adText.isNotEmpty() || imageUrl.isNotEmpty()) {
-                remoteAdState.value = RemoteAd(adText, imageUrl, duration)
+                preferences.edit().putLong("last_ad_at", System.currentTimeMillis()).apply()
+                remoteAdState.value = RemoteAd(adTitle, adText, imageUrl, policy.optString("adTargetUrl", "").trim(), duration)
             } else startV2RayNow()
         } else startV2RayNow()
     }
@@ -524,6 +545,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
 @Composable
 private fun RemoteAdDialog(ad: RemoteAd, onFinished: () -> Unit) {
+    val context = LocalContext.current
     val remaining = remember(ad) { mutableIntStateOf(ad.durationSeconds) }
 
     androidx.compose.runtime.LaunchedEffect(ad) {
@@ -537,7 +559,7 @@ private fun RemoteAdDialog(ad: RemoteAd, onFinished: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = {},
-        title = { Text("تبلیغ KianNet") },
+        title = { Text(ad.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (ad.imageUrl.isNotBlank()) {
@@ -554,6 +576,12 @@ private fun RemoteAdDialog(ad: RemoteAd, onFinished: () -> Unit) {
                 Text("اتصال پس از ${remaining.intValue} ثانیه...")
             }
         },
-        confirmButton = {}
+        confirmButton = {
+            if (ad.targetUrl.startsWith("https://", true)) {
+                Button(onClick = { Utils.openUri(context, ad.targetUrl) }) {
+                    Text("مشاهده تبلیغ")
+                }
+            }
+        }
     )
 }
