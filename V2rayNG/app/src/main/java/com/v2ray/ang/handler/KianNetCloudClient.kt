@@ -2,6 +2,7 @@ package com.v2ray.ang.handler
 
 import android.content.Context
 import android.provider.Settings
+import com.v2ray.ang.extension.toast
 import com.v2ray.ang.BuildConfig
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -10,6 +11,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.ScheduledFuture
 
 data class KianNetCloudQuota(
     val remainingMs: Long,
@@ -23,6 +27,9 @@ object KianNetCloudClient {
     private const val SECRET_KEY = "KIANNET_CLOUD_DEVICE_SECRET"
     private const val VERSION_CODE = "768"
     private val jsonType = "application/json; charset=utf-8".toMediaType()
+    private val heartbeatLock = Any()
+    private var heartbeatExecutor: ScheduledExecutorService? = null
+    private var heartbeatTask: ScheduledFuture<*>? = null
     private val client = OkHttpClient.Builder()
         .connectTimeout(7, TimeUnit.SECONDS)
         .readTimeout(10, TimeUnit.SECONDS)
@@ -105,8 +112,10 @@ object KianNetCloudClient {
         val data = call("/v1/start", "POST", JSONObject(), device)
         val remaining = data.getLong("remainingMs").coerceAtLeast(0L)
         val total = data.getLong("totalMs").coerceAtLeast(0L)
-        KianNetFreeQuotaManager.syncFromCloud(remaining, total, data.optBoolean("active", true))
-        return KianNetCloudQuota(remaining, total, data.optBoolean("active", true), total > 0L)
+        val active = data.optBoolean("active", true)
+        KianNetFreeQuotaManager.syncFromCloud(remaining, total, active)
+        if (active && remaining > 0L) beginHeartbeat(context.applicationContext) else endHeartbeat()
+        return KianNetCloudQuota(remaining, total, active, total > 0L)
     }
 
     fun status(context: Context): KianNetCloudQuota {
@@ -125,7 +134,38 @@ object KianNetCloudClient {
         return KianNetCloudQuota(remaining, total, data.optBoolean("active"), data.optBoolean("enabled", true))
     }
 
+    private fun beginHeartbeat(context: Context) {
+        synchronized(heartbeatLock) {
+            heartbeatTask?.cancel(false)
+            heartbeatExecutor?.shutdownNow()
+            val executor = Executors.newSingleThreadScheduledExecutor()
+            heartbeatExecutor = executor
+            heartbeatTask = executor.scheduleAtFixedRate({
+                try {
+                    val quota = heartbeat(context)
+                    if (!quota.active || quota.remainingMs <= 0L) {
+                        endHeartbeat()
+                        com.v2ray.ang.core.LauncherManager.stopService(context)
+                        context.toast("سهمیه رایگان روزانه تمام شد")
+                    }
+                } catch (_: Exception) {
+                    // The next heartbeat retries; server-side settlement remains authoritative.
+                }
+            }, 20, 20, TimeUnit.SECONDS)
+        }
+    }
+
+    private fun endHeartbeat() {
+        synchronized(heartbeatLock) {
+            heartbeatTask?.cancel(false)
+            heartbeatTask = null
+            heartbeatExecutor?.shutdownNow()
+            heartbeatExecutor = null
+        }
+    }
+
     fun stop(context: Context) {
+        endHeartbeat()
         runCatching { call("/v1/stop", "POST", JSONObject(), auth(context)) }
     }
 }
