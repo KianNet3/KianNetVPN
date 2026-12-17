@@ -378,7 +378,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                                 // A status request validates the user's active/blocked state without
                                 // consuming free quota for a dedicated server.
                                 KianNetCloudClient.status(this@MainActivity)
-                                runOnUiThread { startV2RayNow() }
+                                runOnUiThread { continueKianNetStart(policy) }
                             } catch (error: Exception) {
                                 runOnUiThread {
                                     toast(error.message ?: "تأیید دسترسی حساب از پنل مدیریت ناموفق بود")
@@ -407,21 +407,14 @@ open class MainActivity : HelperBaseComponentActivity() {
         })
     }
     private fun continueKianNetStart(policy: JSONObject) {
-        val guid = mainViewModel.uiState.value.selectedGuid
-        val isFree = !guid.isNullOrBlank() && MmkvManager.isKianNetFreeServer(guid)
         val homeAdEnabled = policy.optBoolean("adHomeEnabled", policy.optBoolean("adEnabled", false))
         val interstitialEnabled = policy.optBoolean("adInterstitialEnabled", false)
-        val preferences = getSharedPreferences("kiannet_remote_policy", MODE_PRIVATE)
-        val repeatMinutes = policy.optInt("adRepeatMinutes", 60).coerceIn(1, 1440)
-        val lastAdAt = preferences.getLong("last_ad_at", 0L)
-        val repeatElapsed = System.currentTimeMillis() - lastAdAt >= repeatMinutes * 60_000L
-        if (isFree && (homeAdEnabled || interstitialEnabled) && repeatElapsed) {
+        if (homeAdEnabled || interstitialEnabled) {
             val adTitle = policy.optString("adTitle", "KianNet").trim().ifBlank { "KianNet" }
             val adText = policy.optString("adText", "").trim()
             val imageUrl = policy.optString("adImageUrl", "").trim()
             val duration = policy.optInt("adDurationSeconds", 8).coerceIn(1, 60)
             if (adText.isNotEmpty() || imageUrl.isNotEmpty()) {
-                preferences.edit().putLong("last_ad_at", System.currentTimeMillis()).apply()
                 remoteAdState.value = RemoteAd(adTitle, adText, imageUrl, policy.optString("adTargetUrl", "").trim(), duration)
             } else startV2RayNow()
         } else startV2RayNow()
