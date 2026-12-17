@@ -273,7 +273,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun fetchRemoteAnnouncement() {
         val base = BuildConfig.KIANNET_API_BASE_URL.trimEnd('/')
         if (!base.startsWith("https://")) return
-        val request = Request.Builder().url("$base/v1/bootstrap").get().build()
+        val request = Request.Builder().url("$base/v1/bootstrap").header("X-KianNet-Version-Code", "768").get().build()
         policyClient.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = Unit
             override fun onResponse(call: Call, response: Response) {
@@ -309,7 +309,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             return
         }
 
-        val bootstrapRequest = Request.Builder().url("$base/v1/bootstrap").get().build()
+        val bootstrapRequest = Request.Builder().url("$base/v1/bootstrap").header("X-KianNet-Version-Code", "768").get().build()
         policyClient.newCall(bootstrapRequest).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
                 runOnUiThread { toast("دریافت تنظیمات پنل مدیریت ناموفق بود؛ اتصال آغاز نشد") }
