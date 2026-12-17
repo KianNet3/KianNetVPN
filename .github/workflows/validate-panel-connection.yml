@@ -1,4 +1,4 @@
-name: Validate KianNet panel connection (no APK)
+name: Validate KianNet panel connection (no APK) # Kotlin source validation only
 
 on:
   push:
