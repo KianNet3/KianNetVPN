@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - kian-panel-full-control-246
-    paths:
-      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
