@@ -1,0 +1,102 @@
+name: KianNet Google Play Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - kian-google-play-246
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiannet-google-play-release
+  cancel-in-progress: false
+
+jobs:
+  play-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Require upload signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.KIANNET_PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KIANNET_PLAY_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KIANNET_PLAY_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KIANNET_PLAY_UPLOAD_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "Missing Play upload keystore secret"; exit 1; }
+          test -n "$STORE_PASSWORD" || { echo "Missing Play upload store password secret"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "Missing Play upload key alias secret"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "Missing Play upload key password secret"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/kiannet-signing"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/kiannet-signing/upload-key.jks"
+          test -s "$RUNNER_TEMP/kiannet-signing/upload-key.jks"
+          echo "ORG_GRADLE_PROJECT_KIANNET_STORE_FILE=$RUNNER_TEMP/kiannet-signing/upload-key.jks" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_KIANNET_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_KIANNET_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_KIANNET_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+      - name: Install NDK
+        run: |
+          yes | sdkmanager --channel=0 --install "ndk;30.0.16248370"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+
+      - name: Build native HEV
+        run: |
+          bash compile-hevtun.sh
+          mkdir -p V2rayNG/app/libs
+          cp -r libs V2rayNG/app/
+
+      - name: Get Xray library version
+        run: |
+          cd AndroidLibXrayLite
+          echo "CURRENT_TAG=$(git describe --tags --abbrev=0)" >> "$GITHUB_ENV"
+
+      - name: Download libv2ray
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: '2dust/AndroidLibXrayLite'
+          tag: ${{ env.CURRENT_TAG }}
+          fileName: 'libv2ray.aar'
+          out-file-path: V2rayNG/app/libs/
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build signed Google Play AAB
+        working-directory: V2rayNG
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain --stacktrace --max-workers=2 :app:bundlePlaystoreRelease -PKIANNET_API_BASE_URL=https://kiannet-api-246.kian-shirvani-88.workers.dev
+
+      - name: Verify AAB exists
+        run: |
+          AAB="V2rayNG/app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab"
+          test -s "$AAB"
+          ls -lh "$AAB"
+
+      - name: Upload Google Play AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: KianNet-Google-Play-2.4.6-AAB
+          path: V2rayNG/app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab
+          if-no-files-found: error
+          retention-days: 30
