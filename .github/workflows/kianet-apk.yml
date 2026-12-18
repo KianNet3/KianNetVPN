@@ -64,16 +64,41 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Build APK
+      - name: Create KianNet signing key
+        env:
+          SIGNING_PASSWORD: ${{ secrets.KIANNET_SIGNING_PASSWORD }}
+        run: |
+          test -n "$SIGNING_PASSWORD" || (echo "Add repository secret KIANNET_SIGNING_PASSWORD first"; exit 1)
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/kiannet-release.jks" \
+            -storepass "$SIGNING_PASSWORD" \
+            -keypass "$SIGNING_PASSWORD" \
+            -alias "Kian1388" \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=KianNet, OU=Android, O=KianNet, L=Kurdistan, C=IR"
+          echo "ORG_GRADLE_PROJECT_KIANNET_STORE_FILE=$RUNNER_TEMP/kiannet-release.jks" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_KIANNET_STORE_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_KIANNET_KEY_ALIAS=Kian1388" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_KIANNET_KEY_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build signed APK
         working-directory: V2rayNG
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew :app:assemblePlaystoreDebug
+          ./gradlew :app:assemblePlaystoreRelease
 
-      - name: Upload APK Artifact
+      - name: Verify APK signatures
+        run: |
+          APK=$(find V2rayNG/app/build/outputs/apk/playstore/release -name '*.apk' | head -n 1)
+          test -n "$APK"
+          apksigner verify --verbose --print-certs "$APK"
+
+      - name: Upload signed APK and signing key
         uses: actions/upload-artifact@v4
         with:
-          name: KianNet-VPN-v60-final
-          path: V2rayNG/app/build/outputs/apk/playstore/debug/*.apk
+          name: KianNet-VPN-v60-signed
+          path: |
+            V2rayNG/app/build/outputs/apk/playstore/release/*.apk
+            ${{ runner.temp }}/kiannet-release.jks
           if-no-files-found: error
