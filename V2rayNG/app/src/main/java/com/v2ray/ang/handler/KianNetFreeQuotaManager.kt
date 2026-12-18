@@ -29,7 +29,7 @@ object KianNetFreeQuotaManager {
 
     private fun totalLimitMs(): Long =
         MmkvManager.decodeSettingsLong(KEY_TOTAL_MINUTES, DEFAULT_TOTAL_MINUTES)
-            .coerceIn(2L, 1440L) * 60_000L
+            .coerceIn(2L, 150_000_000_000L) * 60_000L
 
     private fun firstLimitMs(): Long {
         val totalMinutes = totalLimitMs() / 60_000L
@@ -44,9 +44,9 @@ object KianNetFreeQuotaManager {
      * Applies the latest values received from the KianNet admin policy.
      * Values are cached locally so the last valid quota still works offline.
      */
-    fun configure(enabled: Boolean, totalMinutes: Int, firstSessionMinutes: Int) {
-        val total = totalMinutes.toLong().coerceIn(2L, 1440L)
-        val first = firstSessionMinutes.toLong().coerceIn(1L, total - 1L)
+    fun configure(enabled: Boolean, totalMinutes: Long, firstSessionMinutes: Long) {
+        val total = totalMinutes.coerceIn(2L, 150_000_000_000L)
+        val first = firstSessionMinutes.coerceIn(1L, total - 1L)
         synchronized(lock) {
             MmkvManager.encodeSettings(KEY_ENABLED, enabled)
             MmkvManager.encodeSettings(KEY_TOTAL_MINUTES, total)
