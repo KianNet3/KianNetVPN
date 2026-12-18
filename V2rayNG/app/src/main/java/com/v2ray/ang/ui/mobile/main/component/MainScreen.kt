@@ -427,7 +427,7 @@ fun MainScreen(
                                     .clickable { onAction(MainAction.ToggleService) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("⏻", color = connectionColor, fontSize = 78.sp)
+                                Icon(painter = painterResource(R.drawable.ic_kian_power), contentDescription = "اتصال", tint = connectionColor, modifier = Modifier.size(78.dp))
                             }
                             androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                             Text(
