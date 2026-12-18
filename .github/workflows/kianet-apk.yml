@@ -10,7 +10,7 @@ on:
       - kian-release-2.4.5
 
 permissions:
-  contents: write
+  contents: read
 
 # Keep only the newest release build running while design commits are being finalized.
 concurrency:
