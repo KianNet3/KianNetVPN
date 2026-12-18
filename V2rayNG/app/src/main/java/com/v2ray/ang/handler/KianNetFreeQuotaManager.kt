@@ -14,6 +14,7 @@ object KianNetFreeQuotaManager {
     private const val KEY_ENABLED = "KIANET_FREE_QUOTA_ENABLED"
     private const val KEY_TOTAL_MINUTES = "KIANET_FREE_QUOTA_TOTAL_MINUTES"
     private const val KEY_FIRST_MINUTES = "KIANET_FREE_QUOTA_FIRST_MINUTES"
+    private const val KEY_CUSTOM_EXPIRES_AT = "KIANET_FREE_QUOTA_CUSTOM_EXPIRES_AT"
     private const val DEFAULT_TOTAL_MINUTES = 70L
     private const val DEFAULT_FIRST_MINUTES = 40L
     private const val TICK_MS = 1000L
@@ -27,14 +28,21 @@ object KianNetFreeQuotaManager {
     private var callback: ((Boolean) -> Unit)? = null
     private var ticker: Runnable? = null
 
+    private fun customQuotaExpired(): Boolean {
+        val expiresAt = MmkvManager.decodeSettingsLong(KEY_CUSTOM_EXPIRES_AT, 0L)
+        return expiresAt > 0L && System.currentTimeMillis() >= expiresAt
+    }
+
     private fun totalLimitMs(): Long =
-        MmkvManager.decodeSettingsLong(KEY_TOTAL_MINUTES, DEFAULT_TOTAL_MINUTES)
+        if (customQuotaExpired()) DEFAULT_TOTAL_MINUTES * 60_000L
+        else MmkvManager.decodeSettingsLong(KEY_TOTAL_MINUTES, DEFAULT_TOTAL_MINUTES)
             .coerceIn(2L, 150_000_000_000L) * 60_000L
 
     private fun firstLimitMs(): Long {
         val totalMinutes = totalLimitMs() / 60_000L
-        return MmkvManager.decodeSettingsLong(KEY_FIRST_MINUTES, DEFAULT_FIRST_MINUTES)
-            .coerceIn(1L, (totalMinutes - 1L).coerceAtLeast(1L)) * 60_000L
+        val first = if (customQuotaExpired()) DEFAULT_FIRST_MINUTES
+        else MmkvManager.decodeSettingsLong(KEY_FIRST_MINUTES, DEFAULT_FIRST_MINUTES)
+        return first.coerceIn(1L, (totalMinutes - 1L).coerceAtLeast(1L)) * 60_000L
     }
 
     fun isEnabled(): Boolean =
@@ -44,13 +52,14 @@ object KianNetFreeQuotaManager {
      * Applies the latest values received from the KianNet admin policy.
      * Values are cached locally so the last valid quota still works offline.
      */
-    fun configure(enabled: Boolean, totalMinutes: Long, firstSessionMinutes: Long) {
+    fun configure(enabled: Boolean, totalMinutes: Long, firstSessionMinutes: Long, expiresAtMs: Long) {
         val total = totalMinutes.coerceIn(2L, 150_000_000_000L)
         val first = firstSessionMinutes.coerceIn(1L, total - 1L)
         synchronized(lock) {
             MmkvManager.encodeSettings(KEY_ENABLED, enabled)
             MmkvManager.encodeSettings(KEY_TOTAL_MINUTES, total)
             MmkvManager.encodeSettings(KEY_FIRST_MINUTES, first)
+            MmkvManager.encodeSettings(KEY_CUSTOM_EXPIRES_AT, expiresAtMs.coerceAtLeast(0L))
             val limit = total * 60_000L
             val used = MmkvManager.decodeSettingsLong(KEY_USED, 0L).coerceAtLeast(0L)
             if (used > limit) MmkvManager.encodeSettings(KEY_USED, limit)
