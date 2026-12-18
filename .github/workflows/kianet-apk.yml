@@ -73,10 +73,10 @@ jobs:
           test -n "$SIGNING_KEY_BASE64" || (echo "Add repository secret KIANNET_SIGNING_KEY_BASE64"; exit 1)
           printf '%s' "$SIGNING_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/kiannet-release.jks"
           test -s "$RUNNER_TEMP/kiannet-release.jks"
-          keytool -list -keystore "$RUNNER_TEMP/kiannet-release.jks" -storepass "$SIGNING_PASSWORD" -alias "Kian1388" >/dev/null
+          keytool -list -keystore "$RUNNER_TEMP/kiannet-release.jks" -storepass "$SIGNING_PASSWORD" -alias "kiannet" >/dev/null
           echo "ORG_GRADLE_PROJECT_KIANNET_STORE_FILE=$RUNNER_TEMP/kiannet-release.jks" >> "$GITHUB_ENV"
           echo "ORG_GRADLE_PROJECT_KIANNET_STORE_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
-          echo "ORG_GRADLE_PROJECT_KIANNET_KEY_ALIAS=Kian1388" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_KIANNET_KEY_ALIAS=kiannet" >> "$GITHUB_ENV"
           echo "ORG_GRADLE_PROJECT_KIANNET_KEY_PASSWORD=$SIGNING_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build signed APK
@@ -95,7 +95,7 @@ jobs:
           SIGNED_APK="$RUNNER_TEMP/$(basename "$APK").signed"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
             --ks "$RUNNER_TEMP/kiannet-release.jks" \
-            --ks-key-alias "Kian1388" \
+            --ks-key-alias "kiannet" \
             --ks-pass env:SIGNING_PASSWORD \
             --key-pass env:SIGNING_PASSWORD \
             --v1-signing-enabled true \
@@ -122,4 +122,4 @@ jobs:
             V2rayNG/app/build/outputs/apk/playstore/release/KianNet-VPN_2.4.5_universal.apk.idsig
           if-no-files-found: error
 
-# Secure signing workflow rerun after cancelling legacy run 335.
+# Secure signing workflow: use the original keystore alias kiannet.
