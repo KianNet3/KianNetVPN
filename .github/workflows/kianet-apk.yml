@@ -88,17 +88,44 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assemblePlaystoreRelease
 
+      - name: Apply V1 V2 V3 and V4 APK signatures
+        env:
+          SIGNING_PASSWORD: ${{ secrets.KIANNET_SIGNING_PASSWORD }}
+        run: |
+          APK=$(find V2rayNG/app/build/outputs/apk/playstore/release -name '*.apk' | head -n 1)
+          test -n "$APK"
+          SIGNED_APK="$RUNNER_TEMP/kiannet-v4-signed.apk"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/kiannet-release.jks" \
+            --ks-key-alias "Kian1388" \
+            --ks-pass env:SIGNING_PASSWORD \
+            --key-pass env:SIGNING_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --v4-signing-enabled true \
+            --out "$SIGNED_APK" "$APK"
+          mv "$SIGNED_APK" "$APK"
+          if [ -f "$SIGNED_APK.idsig" ]; then
+            mv "$SIGNED_APK.idsig" "$APK.idsig"
+          elif [ ! -f "$APK.idsig" ]; then
+            echo "V4 .idsig file was not generated"
+            exit 1
+          fi
+
       - name: Verify APK signatures
         run: |
           APK=$(find V2rayNG/app/build/outputs/apk/playstore/release -name '*.apk' | head -n 1)
           test -n "$APK"
-          apksigner verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
+          test -s "$APK.idsig"
 
       - name: Upload signed APK and signing key
         uses: actions/upload-artifact@v4
         with:
-          name: KianNet-VPN-v60-signed
+          name: KianNet-VPN-v60-signed-all-schemes
           path: |
             V2rayNG/app/build/outputs/apk/playstore/release/*.apk
+            V2rayNG/app/build/outputs/apk/playstore/release/*.idsig
             ${{ runner.temp }}/kiannet-release.jks
           if-no-files-found: error
