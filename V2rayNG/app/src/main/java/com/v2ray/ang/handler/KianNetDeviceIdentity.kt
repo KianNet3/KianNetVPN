@@ -69,7 +69,8 @@ object KianNetDeviceIdentity {
                     KianNetFreeQuotaManager.configure(
                         enabled = quota.optBoolean("enabled", true),
                         totalMinutes = quota.optLong("totalMinutes", 70L),
-                        firstSessionMinutes = quota.optLong("firstSessionMinutes", 40L)
+                        firstSessionMinutes = quota.optLong("firstSessionMinutes", 40L),
+                        expiresAtMs = quota.optLong("expiresAtMs", 0L)
                     )
                 }
 
