@@ -356,8 +356,9 @@ open class MainActivity : HelperBaseComponentActivity() {
 
                     KianNetFreeQuotaManager.configure(
                         enabled = policy.optBoolean("freeQuotaEnabled", true),
-                        totalMinutes = policy.optInt("freeQuotaTotalMinutes", 70),
-                        firstSessionMinutes = policy.optInt("freeQuotaFirstSessionMinutes", 40)
+                        totalMinutes = policy.optLong("freeQuotaTotalMinutes", 70L),
+                        firstSessionMinutes = policy.optLong("freeQuotaFirstSessionMinutes", 40L),
+                        expiresAtMs = policy.optLong("freeQuotaExpiresAtMs", 0L)
                     )
                     KianNetRemoteSettings.configureFreeConfigRefreshMinutes(
                         policy.optInt("freeConfigRefreshMinutes", 30)
