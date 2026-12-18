@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
+import com.v2ray.ang.BuildConfig
+import com.v2ray.ang.handler.KianNetDeviceIdentity
 import com.v2ray.ang.handler.KianNetFreeQuotaManager
 import com.v2ray.ang.handler.KianNetRemoteSettings
 import com.v2ray.ang.handler.MmkvManager
@@ -60,11 +62,17 @@ import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import coil3.compose.AsyncImage
 import android.content.Intent
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.net.Uri
+import android.widget.Toast
 
 // Set these source constants to publish a home-screen image ad without connecting an admin panel.
 private const val HOME_AD_IMAGE_URL = ""
@@ -99,7 +107,22 @@ fun MainScreen(
     }
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
+    val context = LocalContext.current
+    var deviceCode by remember { mutableStateOf(KianNetDeviceIdentity.cachedCode(context)) }
     var freeQuotaRemainingMs by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val registeredCode = withContext(Dispatchers.IO) {
+                KianNetDeviceIdentity.register(context, BuildConfig.VERSION_CODE)
+            }
+            if (!registeredCode.isNullOrBlank()) {
+                deviceCode = registeredCode
+                break
+            }
+            delay(15_000L)
+        }
+    }
 
     LaunchedEffect(isRunning, selectedGuid) {
         val guid = selectedGuid
@@ -423,6 +446,30 @@ fun MainScreen(
                                 Text(
                                     "سهمیه رایگان: %02d:%02d".format(seconds / 60L, seconds % 60L),
                                     color = androidx.compose.ui.graphics.Color(0xFF35C98A)
+                                )
+                            }
+                            val visibleDeviceCode = deviceCode
+                            if (!visibleDeviceCode.isNullOrBlank()) {
+                                Text(
+                                    "شناسه کاربری: $visibleDeviceCode  ⧉",
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                            clipboard?.setPrimaryClip(
+                                                ClipData.newPlainText("KianNet Device Code", visibleDeviceCode)
+                                            )
+                                            Toast.makeText(context, "شناسه کپی شد", Toast.LENGTH_SHORT).show()
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            } else {
+                                Text(
+                                    "شناسه کاربری: در حال دریافت...",
+                                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall
                                 )
                             }
                             Text(
