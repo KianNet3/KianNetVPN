@@ -441,35 +441,37 @@ fun MainScreen(
                                     color = androidx.compose.ui.graphics.Color(0xFF35C98A)
                                 )
                             }
-                            freeQuotaRemainingMs?.let { remaining ->
-                                val seconds = remaining.coerceAtLeast(0L) / 1000L
-                                Text(
-                                    "سهمیه رایگان: %02d:%02d".format(seconds / 60L, seconds % 60L),
-                                    color = androidx.compose.ui.graphics.Color(0xFF35C98A)
-                                )
-                            }
                             val visibleDeviceCode = deviceCode
-                            if (!visibleDeviceCode.isNullOrBlank()) {
+                            androidx.compose.foundation.layout.Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                freeQuotaRemainingMs?.let { remaining ->
+                                    val seconds = remaining.coerceAtLeast(0L) / 1000L
+                                    Text(
+                                        "زمان: %02d:%02d".format(seconds / 60L, seconds % 60L),
+                                        color = androidx.compose.ui.graphics.Color(0xFF35C98A),
+                                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                                    )
+                                    androidx.compose.foundation.layout.Spacer(Modifier.size(12.dp))
+                                }
                                 Text(
-                                    "شناسه کاربری: $visibleDeviceCode  ⧉",
+                                    if (!visibleDeviceCode.isNullOrBlank()) "شناسه: $visibleDeviceCode  ⧉" else "شناسه: در حال دریافت...",
                                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
+                                        .clickable(enabled = !visibleDeviceCode.isNullOrBlank()) {
                                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                             clipboard?.setPrimaryClip(
-                                                ClipData.newPlainText("KianNet Device Code", visibleDeviceCode)
+                                                ClipData.newPlainText("KianNet Device Code", visibleDeviceCode!!)
                                             )
                                             Toast.makeText(context, "شناسه کپی شد", Toast.LENGTH_SHORT).show()
                                         }
-                                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
-                            } else {
-                                Text(
-                                    "شناسه کاربری: در حال دریافت...",
-                                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                                        .padding(horizontal = 6.dp, vertical = 6.dp)
                                 )
                             }
                             Text(
