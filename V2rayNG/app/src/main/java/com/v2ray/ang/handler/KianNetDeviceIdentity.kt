@@ -64,6 +64,15 @@ object KianNetDeviceIdentity {
                 val result = JSONObject(response.body?.string().orEmpty())
                 if (!result.optBoolean("registered", false)) return null
 
+                val quota = result.optJSONObject("policy")
+                if (quota != null) {
+                    KianNetFreeQuotaManager.configure(
+                        enabled = quota.optBoolean("enabled", true),
+                        totalMinutes = quota.optLong("totalMinutes", 70L),
+                        firstSessionMinutes = quota.optLong("firstSessionMinutes", 40L)
+                    )
+                }
+
                 result.optString("deviceCode")
                     .takeIf { it.startsWith("KN-") && it.length > 3 }
                     ?.also { prefs.edit().putString(KEY_DEVICE_CODE, it).apply() }
