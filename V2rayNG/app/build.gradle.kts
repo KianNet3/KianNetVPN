@@ -54,6 +54,9 @@ android {
                 storePassword = sp
                 keyAlias = ka
                 keyPassword = kp
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
