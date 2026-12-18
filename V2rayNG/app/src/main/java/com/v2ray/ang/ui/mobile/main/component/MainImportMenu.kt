@@ -2,6 +2,22 @@ package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.stringResource
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -69,11 +85,88 @@ fun ImportMenuContent(onAction: (MainAction) -> Unit) = AppDropdownMenuItems(
 )
 
 @Composable
-fun MoreMenuContent(onSelected: (MainMoreMenuAction) -> Unit) = AppDropdownMenuItems(
-    items = MainMoreMenuAction.entries,
-    labelRes = { it.labelRes },
-    onSelected = onSelected
-)
+fun MoreMenuContent(
+    onDismiss: () -> Unit,
+    onSelected: (MainMoreMenuAction) -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 420.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = "ابزارهای بیشتر",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "همه امکانات در یک نمای شبکه‌ای",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
+                )
+                MainMoreMenuAction.entries.chunked(2).forEach { rowActions ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowActions.forEach { action ->
+                            Card(
+                                onClick = { onSelected(action) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(82.dp)
+                                    .padding(bottom = 8.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                    verticalArrangement = Arrangement.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = moreMenuIcon(action),
+                                        style = MaterialTheme.typography.titleLarge
+                                    )
+                                    Text(
+                                        text = stringResource(action.labelRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2
+                                    )
+                                }
+                            }
+                        }
+                        if (rowActions.size == 1) {
+                            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun moreMenuIcon(action: MainMoreMenuAction): String = when (action) {
+    MainMoreMenuAction.RestartService -> "↻"
+    MainMoreMenuAction.DeleteAll -> "▤"
+    MainMoreMenuAction.DeleteDuplicate -> "▣"
+    MainMoreMenuAction.DeleteInvalid -> "⌫"
+    MainMoreMenuAction.ExportAll -> "⇧"
+    MainMoreMenuAction.LocateSelected -> "⌖"
+    MainMoreMenuAction.SortByTestResults -> "⇅"
+    MainMoreMenuAction.TestAll -> "◉"
+    MainMoreMenuAction.TestAllRealPing -> "◌"
+    MainMoreMenuAction.UpdateSubscriptions -> "⟳"
+}
 
 @Composable
 fun ShareMethodDialog(
