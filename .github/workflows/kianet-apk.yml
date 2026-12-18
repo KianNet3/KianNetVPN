@@ -121,3 +121,5 @@ jobs:
             V2rayNG/app/build/outputs/apk/playstore/release/KianNet-VPN_2.4.5_universal.apk
             V2rayNG/app/build/outputs/apk/playstore/release/KianNet-VPN_2.4.5_universal.apk.idsig
           if-no-files-found: error
+
+# Secure signing workflow rerun after cancelling legacy run 335.
