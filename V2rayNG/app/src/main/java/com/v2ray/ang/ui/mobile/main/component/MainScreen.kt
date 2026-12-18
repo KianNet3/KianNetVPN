@@ -116,11 +116,9 @@ fun MainScreen(
             val registeredCode = withContext(Dispatchers.IO) {
                 KianNetDeviceIdentity.register(context, BuildConfig.VERSION_CODE)
             }
-            if (!registeredCode.isNullOrBlank()) {
-                deviceCode = registeredCode
-                break
-            }
-            delay(15_000L)
+            if (!registeredCode.isNullOrBlank()) deviceCode = registeredCode
+            // Re-fetch server policy regularly so temporary quota changes and expiry apply automatically.
+            delay(30_000L)
         }
     }
 
