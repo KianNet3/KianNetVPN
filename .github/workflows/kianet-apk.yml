@@ -1,5 +1,5 @@
 # KianNet 2.4.5 release build, design-complete v60
-# Build trigger refresh: 2026-12-07
+# Build trigger refresh: base-321 verification
 name: Build KianNet APK
 
 on:
@@ -8,6 +8,7 @@ on:
     branches:
       - kian-sync-2.4.3
       - kian-release-2.4.5
+      - kian-release-2.4.5-base-321
 
 permissions:
   contents: write
